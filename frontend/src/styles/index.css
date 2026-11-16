@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { --accent: 201 138 152; --accent-soft: 248 221 227; }
+:root[data-phase="menstrual"] { --accent: 201 138 152; --accent-soft: 248 221 227; }
+:root[data-phase="follicular"] { --accent: 150 124 196; --accent-soft: 230 221 243; }
+:root[data-phase="ovulatory"] { --accent: 184 151 90; --accent-soft: 243 227 195; }
+:root[data-phase="luteal"] { --accent: 126 84 120; --accent-soft: 232 214 230; }
+
+html, body, #root { min-height: 100%; }
+body { @apply bg-cream text-plum font-sans antialiased; padding-top: env(safe-area-inset-top); -webkit-tap-highlight-color: transparent; }
+.card { @apply rounded-3xl bg-white/80 border border-gold/30 shadow-soft p-5; }
+.btn { @apply rounded-full px-5 py-2.5 text-sm font-medium bg-accent text-white disabled:opacity-50 active:scale-[.98] transition; }
+.btn-ghost { @apply rounded-full px-4 py-2 text-sm border border-gold/40 text-plum bg-white/60 disabled:opacity-50; }
+.input { @apply w-full rounded-2xl border border-gold/40 bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-accent/40; }
+.label { @apply block text-xs uppercase tracking-wider text-plum/60 mb-1; }
+h1, h2 { @apply font-display; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@keyframes strand { from { stroke-dashoffset: 240; } to { stroke-dashoffset: 0; } }
+.strand { stroke-dasharray: 240; animation: strand 3.2s ease-out forwards; }
