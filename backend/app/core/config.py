@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     secret_key: str = ""
     environment: str = "development"
     cors_origins: str = "http://localhost:5173"
+    api_proxy_secret: str = ""
     session_idle_days: int = 7
     session_absolute_days: int = 30
     reauth_minutes: int = 5
@@ -40,6 +41,8 @@ def get_settings() -> Settings:
     s = Settings()
     if len(s.secret_key) < 32:
         raise RuntimeError("SECRET_KEY must be set (min 32 chars). See .env.example.")
+    if s.is_production and len(s.api_proxy_secret) < 32:
+        raise RuntimeError("API_PROXY_SECRET must be set (min 32 chars) in production.")
     if s.is_production and not s.notes_encryption_key:
         raise RuntimeError("NOTES_ENCRYPTION_KEY is required when ENVIRONMENT=production.")
     if s.notes_encryption_key:
