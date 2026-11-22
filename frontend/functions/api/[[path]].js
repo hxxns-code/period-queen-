@@ -12,8 +12,16 @@ export async function onRequest({ request, env }) {
     return new Response("API_ORIGIN is invalid", { status: 503 });
   }
 
-  if (apiOrigin.protocol !== "https:") {
-    return new Response("API_ORIGIN must use HTTPS", { status: 503 });
+  if (
+    apiOrigin.protocol !== "https:" ||
+    !apiOrigin.hostname.endsWith(".onrender.com") ||
+    apiOrigin.pathname !== "/" ||
+    apiOrigin.username ||
+    apiOrigin.password ||
+    apiOrigin.search ||
+    apiOrigin.hash
+  ) {
+    return new Response("API_ORIGIN must be an HTTPS Render service origin", { status: 503 });
   }
 
   const incoming = new URL(request.url);
