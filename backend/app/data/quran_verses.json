@@ -1,0 +1,354 @@
+{
+ "dataset": {
+  "built_at": "2026-11-19",
+  "builder": "backend/scripts/build_quran_dataset.py",
+  "arabic": "Uthmani text, The Noble Qur'an Encyclopedia (quranenc.com), via quran-json 3.1.2",
+  "translation": "English, Saheeh International, as published by The Noble Qur'an Encyclopedia (quranenc.com), via quran-json 3.1.2",
+  "package_licence": "CC BY 4.0 (quran-json). Source texts keep their own terms: verbatim republication with credit (quranenc.com).",
+  "primary_package_sha256": "local",
+  "cross_check": "fawazahmed0/quran-api: ara-quranuthmanihaf, eng-ummmuhammad (not shipped)",
+  "review_status": "mechanically cross-checked only; not reviewed by a scholar"
+ },
+ "verses": [
+  {
+   "surah": 94,
+   "surah_name": "Ash-Sharh",
+   "surah_name_arabic": "الشرح",
+   "ayah_start": 1,
+   "ayah_end": 6,
+   "arabic": "أَلَمۡ نَشۡرَحۡ لَكَ صَدۡرَكَ وَوَضَعۡنَا عَنكَ وِزۡرَكَ ٱلَّذِيٓ أَنقَضَ ظَهۡرَكَ وَرَفَعۡنَا لَكَ ذِكۡرَكَ فَإِنَّ مَعَ ٱلۡعُسۡرِ يُسۡرًا إِنَّ مَعَ ٱلۡعُسۡرِ يُسۡرٗا",
+   "translation": "Did We not expand for you, [O Muhammad], your breast And We removed from you your burden Which had weighed upon your back And raised high for you your repute For indeed, with hardship [will be] ease Indeed, with hardship [will be] ease",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": false,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 13,
+   "surah_name": "Ar-Ra'd",
+   "surah_name_arabic": "الرعد",
+   "ayah_start": 28,
+   "ayah_end": 28,
+   "arabic": "ٱلَّذِينَ ءَامَنُواْ وَتَطۡمَئِنُّ قُلُوبُهُم بِذِكۡرِ ٱللَّهِۗ أَلَا بِذِكۡرِ ٱللَّهِ تَطۡمَئِنُّ ٱلۡقُلُوبُ",
+   "translation": "Those who have believed and whose hearts are assured by the remembrance of Allah. Unquestionably, by the remembrance of Allah hearts are assured",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": true,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 2,
+   "surah_name": "Al-Baqarah",
+   "surah_name_arabic": "البقرة",
+   "ayah_start": 153,
+   "ayah_end": 153,
+   "arabic": "يَـٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُواْ ٱسۡتَعِينُواْ بِٱلصَّبۡرِ وَٱلصَّلَوٰةِۚ إِنَّ ٱللَّهَ مَعَ ٱلصَّـٰبِرِينَ",
+   "translation": "O you who have believed, seek help through patience and prayer. Indeed, Allah is with the patient",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": false,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 2,
+   "surah_name": "Al-Baqarah",
+   "surah_name_arabic": "البقرة",
+   "ayah_start": 286,
+   "ayah_end": 286,
+   "arabic": "لَا يُكَلِّفُ ٱللَّهُ نَفۡسًا إِلَّا وُسۡعَهَاۚ لَهَا مَا كَسَبَتۡ وَعَلَيۡهَا مَا ٱكۡتَسَبَتۡۗ رَبَّنَا لَا تُؤَاخِذۡنَآ إِن نَّسِينَآ أَوۡ أَخۡطَأۡنَاۚ رَبَّنَا وَلَا تَحۡمِلۡ عَلَيۡنَآ إِصۡرٗا كَمَا حَمَلۡتَهُۥ عَلَى ٱلَّذِينَ مِن قَبۡلِنَاۚ رَبَّنَا وَلَا تُحَمِّلۡنَا مَا لَا طَاقَةَ لَنَا بِهِۦۖ وَٱعۡفُ عَنَّا وَٱغۡفِرۡ لَنَا وَٱرۡحَمۡنَآۚ أَنتَ مَوۡلَىٰنَا فَٱنصُرۡنَا عَلَى ٱلۡقَوۡمِ ٱلۡكَٰفِرِينَ",
+   "translation": "Allah does not charge a soul except [with that within] its capacity. It will have [the consequence of] what [good] it has gained, and it will bear [the consequence of] what [evil] it has earned. \"Our Lord, do not impose blame upon us if we have forgotten or erred. Our Lord, and lay not upon us a burden like that which You laid upon those before us. Our Lord, and burden us not with that which we have no ability to bear. And pardon us; and forgive us; and have mercy upon us. You are our protector, so give us victory over the disbelieving people",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": false,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 3,
+   "surah_name": "Ali 'Imran",
+   "surah_name_arabic": "آل عمران",
+   "ayah_start": 139,
+   "ayah_end": 139,
+   "arabic": "وَلَا تَهِنُواْ وَلَا تَحۡزَنُواْ وَأَنتُمُ ٱلۡأَعۡلَوۡنَ إِن كُنتُم مُّؤۡمِنِينَ",
+   "translation": "So do not weaken and do not grieve, and you will be superior if you are [true] believers",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": true,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 20,
+   "surah_name": "Taha",
+   "surah_name_arabic": "طه",
+   "ayah_start": 25,
+   "ayah_end": 28,
+   "arabic": "قَالَ رَبِّ ٱشۡرَحۡ لِي صَدۡرِي وَيَسِّرۡ لِيٓ أَمۡرِي وَٱحۡلُلۡ عُقۡدَةٗ مِّن لِّسَانِي يَفۡقَهُواْ قَوۡلِي",
+   "translation": "[Moses] said, \"My Lord, expand for me my breast [with assurance] And ease for me my task And untie the knot from my tongue That they may understand my speech",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": false,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 93,
+   "surah_name": "Ad-Duhaa",
+   "surah_name_arabic": "الضحى",
+   "ayah_start": 3,
+   "ayah_end": 5,
+   "arabic": "مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ وَلَلۡأٓخِرَةُ خَيۡرٞ لَّكَ مِنَ ٱلۡأُولَىٰ وَلَسَوۡفَ يُعۡطِيكَ رَبُّكَ فَتَرۡضَىٰٓ",
+   "translation": "Your Lord has not taken leave of you, [O Muhammad], nor has He detested [you] And the Hereafter is better for you than the first [life] And your Lord is going to give you, and you will be satisfied",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": false,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 39,
+   "surah_name": "Az-Zumar",
+   "surah_name_arabic": "الزمر",
+   "ayah_start": 53,
+   "ayah_end": 53,
+   "arabic": "۞قُلۡ يَٰعِبَادِيَ ٱلَّذِينَ أَسۡرَفُواْ عَلَىٰٓ أَنفُسِهِمۡ لَا تَقۡنَطُواْ مِن رَّحۡمَةِ ٱللَّهِۚ إِنَّ ٱللَّهَ يَغۡفِرُ ٱلذُّنُوبَ جَمِيعًاۚ إِنَّهُۥ هُوَ ٱلۡغَفُورُ ٱلرَّحِيمُ",
+   "translation": "Say, \"O My servants who have transgressed against themselves [by sinning], do not despair of the mercy of Allah. Indeed, Allah forgives all sins. Indeed, it is He who is the Forgiving, the Merciful",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": true,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 2,
+   "surah_name": "Al-Baqarah",
+   "surah_name_arabic": "البقرة",
+   "ayah_start": 152,
+   "ayah_end": 152,
+   "arabic": "فَٱذۡكُرُونِيٓ أَذۡكُرۡكُمۡ وَٱشۡكُرُواْ لِي وَلَا تَكۡفُرُونِ",
+   "translation": "So remember Me; I will remember you. And be grateful to Me and do not deny Me",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": true,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 14,
+   "surah_name": "Ibrahim",
+   "surah_name_arabic": "ابراهيم",
+   "ayah_start": 7,
+   "ayah_end": 7,
+   "arabic": "وَإِذۡ تَأَذَّنَ رَبُّكُمۡ لَئِن شَكَرۡتُمۡ لَأَزِيدَنَّكُمۡۖ وَلَئِن كَفَرۡتُمۡ إِنَّ عَذَابِي لَشَدِيدٞ",
+   "translation": "And [remember] when your Lord proclaimed, 'If you are grateful, I will surely increase you [in favor]; but if you deny, indeed, My punishment is severe",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": false,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 16,
+   "surah_name": "An-Nahl",
+   "surah_name_arabic": "النحل",
+   "ayah_start": 128,
+   "ayah_end": 128,
+   "arabic": "إِنَّ ٱللَّهَ مَعَ ٱلَّذِينَ ٱتَّقَواْ وَّٱلَّذِينَ هُم مُّحۡسِنُونَ",
+   "translation": "Indeed, Allah is with those who fear Him and those who are doers of good",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": true,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 3,
+   "surah_name": "Ali 'Imran",
+   "surah_name_arabic": "آل عمران",
+   "ayah_start": 173,
+   "ayah_end": 173,
+   "arabic": "ٱلَّذِينَ قَالَ لَهُمُ ٱلنَّاسُ إِنَّ ٱلنَّاسَ قَدۡ جَمَعُواْ لَكُمۡ فَٱخۡشَوۡهُمۡ فَزَادَهُمۡ إِيمَٰنٗا وَقَالُواْ حَسۡبُنَا ٱللَّهُ وَنِعۡمَ ٱلۡوَكِيلُ",
+   "translation": "Those to whom hypocrites said, \"Indeed, the people have gathered against you, so fear them.\" But it [merely] increased them in faith, and they said, \"Sufficient for us is Allah, and [He is] the best Disposer of affairs",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": false,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 2,
+   "surah_name": "Al-Baqarah",
+   "surah_name_arabic": "البقرة",
+   "ayah_start": 186,
+   "ayah_end": 186,
+   "arabic": "وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌۖ أُجِيبُ دَعۡوَةَ ٱلدَّاعِ إِذَا دَعَانِۖ فَلۡيَسۡتَجِيبُواْ لِي وَلۡيُؤۡمِنُواْ بِي لَعَلَّهُمۡ يَرۡشُدُونَ",
+   "translation": "And when My servants ask you, [O Muhammad], concerning Me - indeed I am near. I respond to the invocation of the supplicant when he calls upon Me. So let them respond to Me [by obedience] and believe in Me that they may be [rightly] guided",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": true,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 20,
+   "surah_name": "Taha",
+   "surah_name_arabic": "طه",
+   "ayah_start": 114,
+   "ayah_end": 114,
+   "arabic": "فَتَعَٰلَى ٱللَّهُ ٱلۡمَلِكُ ٱلۡحَقُّۗ وَلَا تَعۡجَلۡ بِٱلۡقُرۡءَانِ مِن قَبۡلِ أَن يُقۡضَىٰٓ إِلَيۡكَ وَحۡيُهُۥۖ وَقُل رَّبِّ زِدۡنِي عِلۡمٗا",
+   "translation": "So high [above all] is Allah, the Sovereign, the Truth. And, [O Muhammad], do not hasten with [recitation of] the Qur'an before its revelation is completed to you, and say, \"My Lord, increase me in knowledge",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": false,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 25,
+   "surah_name": "Al-Furqan",
+   "surah_name_arabic": "الفرقان",
+   "ayah_start": 74,
+   "ayah_end": 74,
+   "arabic": "وَٱلَّذِينَ يَقُولُونَ رَبَّنَا هَبۡ لَنَا مِنۡ أَزۡوَٰجِنَا وَذُرِّيَّـٰتِنَا قُرَّةَ أَعۡيُنٖ وَٱجۡعَلۡنَا لِلۡمُتَّقِينَ إِمَامًا",
+   "translation": "And those who say, \"Our Lord, grant us from among our wives and offspring comfort to our eyes and make us an example for the righteous",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": false,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 39,
+   "surah_name": "Az-Zumar",
+   "surah_name_arabic": "الزمر",
+   "ayah_start": 10,
+   "ayah_end": 10,
+   "arabic": "قُلۡ يَٰعِبَادِ ٱلَّذِينَ ءَامَنُواْ ٱتَّقُواْ رَبَّكُمۡۚ لِلَّذِينَ أَحۡسَنُواْ فِي هَٰذِهِ ٱلدُّنۡيَا حَسَنَةٞۗ وَأَرۡضُ ٱللَّهِ وَٰسِعَةٌۗ إِنَّمَا يُوَفَّى ٱلصَّـٰبِرُونَ أَجۡرَهُم بِغَيۡرِ حِسَابٖ",
+   "translation": "Say, \"O My servants who have believed, fear your Lord. For those who do good in this world is good, and the earth of Allah is spacious. Indeed, the patient will be given their reward without account",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": false,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 2,
+   "surah_name": "Al-Baqarah",
+   "surah_name_arabic": "البقرة",
+   "ayah_start": 45,
+   "ayah_end": 45,
+   "arabic": "وَٱسۡتَعِينُواْ بِٱلصَّبۡرِ وَٱلصَّلَوٰةِۚ وَإِنَّهَا لَكَبِيرَةٌ إِلَّا عَلَى ٱلۡخَٰشِعِينَ",
+   "translation": "And seek help through patience and prayer, and indeed, it is difficult except for the humbly submissive [to Allah]",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": true,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 12,
+   "surah_name": "Yusuf",
+   "surah_name_arabic": "يوسف",
+   "ayah_start": 86,
+   "ayah_end": 86,
+   "arabic": "قَالَ إِنَّمَآ أَشۡكُواْ بَثِّي وَحُزۡنِيٓ إِلَى ٱللَّهِ وَأَعۡلَمُ مِنَ ٱللَّهِ مَا لَا تَعۡلَمُونَ",
+   "translation": "He said, \"I only complain of my suffering and my grief to Allah, and I know from Allah that which you do not know",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": true,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 21,
+   "surah_name": "Al-Anbya",
+   "surah_name_arabic": "الأنبياء",
+   "ayah_start": 87,
+   "ayah_end": 88,
+   "arabic": "وَذَا ٱلنُّونِ إِذ ذَّهَبَ مُغَٰضِبٗا فَظَنَّ أَن لَّن نَّقۡدِرَ عَلَيۡهِ فَنَادَىٰ فِي ٱلظُّلُمَٰتِ أَن لَّآ إِلَٰهَ إِلَّآ أَنتَ سُبۡحَٰنَكَ إِنِّي كُنتُ مِنَ ٱلظَّـٰلِمِينَ فَٱسۡتَجَبۡنَا لَهُۥ وَنَجَّيۡنَٰهُ مِنَ ٱلۡغَمِّۚ وَكَذَٰلِكَ نُـۨجِي ٱلۡمُؤۡمِنِينَ",
+   "translation": "And [mention] the man of the fish, when he went off in anger and thought that We would not decree [anything] upon him. And he called out within the darknesses, \"There is no deity except You; exalted are You. Indeed, I have been of the wrongdoers So We responded to him and saved him from the distress. And thus do We save the believers",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": false,
+    "english_similarity": 1.0
+   }
+  },
+  {
+   "surah": 2,
+   "surah_name": "Al-Baqarah",
+   "surah_name_arabic": "البقرة",
+   "ayah_start": 201,
+   "ayah_end": 201,
+   "arabic": "وَمِنۡهُم مَّن يَقُولُ رَبَّنَآ ءَاتِنَا فِي ٱلدُّنۡيَا حَسَنَةٗ وَفِي ٱلۡأٓخِرَةِ حَسَنَةٗ وَقِنَا عَذَابَ ٱلنَّارِ",
+   "translation": "But among them is he who says, \"Our Lord, give us in this world [that which is] good and in the Hereafter [that which is] good and protect us from the punishment of the Fire",
+   "translation_name": "Saheeh International",
+   "verified": true,
+   "verification": {
+    "method": "two independent datasets agree",
+    "arabic_letters_identical": true,
+    "arabic_identical_incl_diacritics_after_unicode_normalisation": false,
+    "english_similarity": 1.0
+   }
+  }
+ ]
+}

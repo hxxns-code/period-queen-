@@ -1,0 +1,94 @@
+import type { CompanionStatus, ConversationSummary, ChatMessage, NotificationStatus, PendingReminder, Reminder, ReminderInput, SendResult, Verse, CheckIn, CheckInPatch, Consent, HealthProfile, Insights, Me, Period, PeriodInput, Preferences, Profile, RoutineItem, Summary } from "../types";
+
+/** status 0 = network failure (server unreachable), which is NOT the same as being signed out (401). */
+export class ApiError extends Error {
+  constructor(public status: number, message: string, public code?: string) { super(message); }
+  get isNetwork() { return this.status === 0; }
+  get isUnauthenticated() { return this.status === 401; }
+  get needsReauth() { return this.status === 403 && this.code === "reauth_required"; }
+}
+
+let csrf: string | null = null;
+const readCsrf = () => csrf ?? document.cookie.split("; ").find((c) => c.startsWith("pq_csrf="))?.split("=")[1] ?? null;
+type Listener = () => void;
+const unauthListeners = new Set<Listener>();
+export const onUnauthenticated = (fn: Listener) => { unauthListeners.add(fn); return () => { unauthListeners.delete(fn); }; };
+
+function detailText(d: unknown): string {
+  if (typeof d === "string") return d;
+  if (Array.isArray(d)) return d.map((x) => (x?.msg ? String(x.msg) : "invalid input")).join("; ");
+  return "something went wrong";
+}
+
+async function req<T>(method: string, path: string, body?: unknown, opts: { quiet401?: boolean } = {}): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const t = readCsrf();
+  if (t && method !== "GET") headers["X-CSRF-Token"] = t;
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, { method, headers, credentials: "include", cache: "no-store", body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch {
+    throw new ApiError(0, "can't reach the server. check your connection and try again.");
+  }
+  if (res.status === 204) return undefined as T;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = detailText(data.detail);
+    if (res.status === 401 && !opts.quiet401 && path !== "/auth/login") unauthListeners.forEach((f) => f());
+    throw new ApiError(res.status, res.status === 403 && msg === "reauth_required" ? "please confirm your password" : msg, typeof data.detail === "string" ? data.detail : undefined);
+  }
+  return data as T;
+}
+
+export const api = {
+  login: async (email: string, password: string) => { const r = await req<{ csrf_token: string }>("POST", "/auth/login", { email, password }); csrf = r.csrf_token; },
+  logout: async () => { await req<void>("POST", "/auth/logout"); csrf = null; },
+  logoutAll: () => req<{ revoked: number }>("POST", "/auth/logout-all"),
+  me: () => req<Me>("GET", "/auth/me", undefined, { quiet401: true }),
+  reauth: (password: string) => req<{ ok: boolean }>("POST", "/auth/reauth", { password }),
+  changePassword: async (current_password: string, new_password: string) => { const r = await req<{ csrf_token: string }>("POST", "/auth/change-password", { current_password, new_password }); csrf = r.csrf_token; },
+  summary: () => req<Summary>("GET", "/cycle/summary"),
+  insights: (days = 90) => req<Insights>("GET", `/insights?days=${days}`),
+  periods: () => req<Period[]>("GET", "/periods"),
+  addPeriod: (p: PeriodInput) => req<Period>("POST", "/periods", p),
+  updatePeriod: (id: string, p: PeriodInput) => req<Period>("PUT", `/periods/${id}`, p),
+  deletePeriod: (id: string) => req<void>("DELETE", `/periods/${id}`),
+  checkin: (day: string) => req<CheckIn>("GET", `/checkins/${day}`),
+  checkins: () => req<CheckIn[]>("GET", "/checkins?limit=60"),
+  patchCheckin: (day: string, patch: CheckInPatch) => req<CheckIn>("PATCH", `/checkins/${day}`, patch),
+  profile: () => req<Profile>("GET", "/profile"),
+  saveProfile: (p: Profile) => req<Profile>("PUT", "/profile", p),
+  completeOnboarding: () => req<{ ok: boolean }>("POST", "/onboarding/complete"),
+  prefs: () => req<Preferences>("GET", "/preferences"),
+  savePrefs: (p: Partial<Preferences>) => req<Preferences>("PATCH", "/preferences", p),
+  health: () => req<HealthProfile>("GET", "/health-profile"),
+  saveHealth: (h: HealthProfile) => req<HealthProfile>("PUT", "/health-profile", h),
+  consent: () => req<Consent>("GET", "/consent"),
+  setConsent: (purpose: string, granted: boolean) => req<Consent>("POST", "/consent", { purpose, granted }),
+  routines: (day?: string) => req<{ day: string; items: RoutineItem[] }>("GET", `/glow/routines${day ? `?day=${day}` : ""}`),
+  addRoutine: (r: { kind: string; name: string; note?: string | null }) => req<RoutineItem>("POST", "/glow/routines", r),
+  editRoutine: (id: string, r: { name?: string; note?: string | null }) => req<RoutineItem>("PATCH", `/glow/routines/${id}`, r),
+  deleteRoutine: (id: string) => req<void>("DELETE", `/glow/routines/${id}`),
+  setCompletion: (item_id: string, day: string, done: boolean) => req<unknown>("PUT", "/glow/completions", { item_id, day, done }),
+  quranDaily: () => req<{ verse: null | Verse; available: boolean }>("GET", "/quran/daily"),
+  companionStatus: () => req<CompanionStatus>("GET", "/companion/status"),
+  conversations: () => req<ConversationSummary[]>("GET", "/companion/conversations"),
+  createConversation: () => req<ConversationSummary>("POST", "/companion/conversations"),
+  conversation: (id: string) => req<{ id: string; title: string; messages: ChatMessage[] }>("GET", `/companion/conversations/${id}`),
+  deleteConversation: (id: string) => req<void>("DELETE", `/companion/conversations/${id}`),
+  deleteAllConversations: () => req<void>("DELETE", "/companion/conversations"),
+  sendMessage: (id: string, content: string) => req<SendResult>("POST", `/companion/conversations/${id}/messages`, { content }),
+  reminders: () => req<{ timezone: string; reminders: Reminder[] }>("GET", "/reminders"),
+  addReminder: (r: ReminderInput) => req<Reminder>("POST", "/reminders", r),
+  editReminder: (id: string, r: Partial<ReminderInput>) => req<Reminder>("PATCH", `/reminders/${id}`, r),
+  deleteReminder: (id: string) => req<void>("DELETE", `/reminders/${id}`),
+  pendingReminders: () => req<PendingReminder[]>("GET", "/reminders-pending"),
+  ackReminder: (id: string, key: string) => req<{ ok: boolean }>("POST", `/reminders/${id}/ack`, { key }),
+  notificationStatus: () => req<NotificationStatus>("GET", "/notifications/status"),
+  subscribePush: (sub: { endpoint: string; keys: { p256dh: string; auth: string } }) => req<{ ok: boolean }>("POST", "/notifications/subscribe", { ...sub, user_agent: navigator.userAgent.slice(0, 180) }),
+  unsubscribePush: (endpoint: string) => req<{ ok: boolean }>("POST", "/notifications/unsubscribe", { endpoint }),
+  testPush: () => req<{ delivered: number; failed: number; removed: number }>("POST", "/notifications/test"),
+  exportData: () => req<unknown>("GET", "/account/export"),
+  deleteAccount: () => req<{ deleted: boolean; backup_notice: string }>("POST", "/account/delete", { confirm: "DELETE" }),
+};

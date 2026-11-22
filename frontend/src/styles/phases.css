@@ -1,0 +1,57 @@
+/* GENERATED: phase themes. Channels are registered numbers so theme changes can transition smoothly. */
+@property --accent-r { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --accent-g { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --accent-b { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --soft-r { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --soft-g { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --soft-b { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --tint-r { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --tint-g { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --tint-b { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --deep-r { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --deep-g { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --deep-b { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --glow-r { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --glow-g { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --glow-b { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+:root { --accent: var(--accent-r) var(--accent-g) var(--accent-b); --soft: var(--soft-r) var(--soft-g) var(--soft-b); --tint: var(--tint-r) var(--tint-g) var(--tint-b); --deep: var(--deep-r) var(--deep-g) var(--deep-b); --glow: var(--glow-r) var(--glow-g) var(--glow-b);
+  transition: --accent-r .7s ease, --accent-g .7s ease, --accent-b .7s ease, --soft-r .7s ease, --soft-g .7s ease, --soft-b .7s ease, --tint-r .7s ease, --tint-g .7s ease, --tint-b .7s ease, --deep-r .7s ease, --deep-g .7s ease, --deep-b .7s ease, --glow-r .7s ease, --glow-g .7s ease, --glow-b .7s ease; }
+:root[data-phase="menstrual"] {
+  --accent-r: 158; --accent-g: 76; --accent-b: 98;
+  --soft-r: 246; --soft-g: 221; --soft-b: 225;
+  --tint-r: 251; --tint-g: 239; --tint-b: 239;
+  --deep-r: 110; --deep-g: 47; --deep-b: 66;
+  --glow-r: 233; --glow-g: 180; --glow-b: 191;
+}
+:root[data-phase="follicular"] {
+  --accent-r: 116; --accent-g: 88; --accent-b: 168;
+  --soft-r: 228; --soft-g: 219; --soft-b: 243;
+  --tint-r: 244; --tint-g: 240; --tint-b: 250;
+  --deep-r: 70; --deep-g: 50; --deep-b: 122;
+  --glow-r: 201; --glow-g: 185; --glow-b: 232;
+}
+:root[data-phase="ovulatory"] {
+  --accent-r: 131; --accent-g: 97; --accent-b: 26;
+  --soft-r: 244; --soft-g: 227; --soft-b: 194;
+  --tint-r: 250; --tint-g: 243; --tint-b: 227;
+  --deep-r: 94; --deep-g: 68; --deep-b: 16;
+  --glow-r: 240; --glow-g: 203; --glow-b: 166;
+}
+:root[data-phase="luteal"] {
+  --accent-r: 111; --accent-g: 74; --accent-b: 114;
+  --soft-r: 231; --soft-g: 214; --soft-b: 230;
+  --tint-r: 241; --tint-g: 232; --tint-b: 240;
+  --deep-r: 71; --deep-g: 43; --deep-b: 74;
+  --glow-r: 205; --glow-g: 170; --glow-b: 203;
+}
+:root, :root[data-phase="ivory"] {
+  /* ivory: warm ivory page, cream and champagne surfaces, plum ink, gold hairlines. No pink wash. */
+  --accent-r: 92; --accent-g: 58; --accent-b: 88;
+  --soft-r: 244; --soft-g: 235; --soft-b: 218;
+  --tint-r: 251; --tint-g: 246; --tint-b: 240;
+  --deep-r: 59; --deep-g: 36; --deep-b: 56;
+  --glow-r: 236; --glow-g: 222; --glow-b: 190;
+}
+:root[data-reduce-motion="true"] { transition: none; }
+@media (prefers-reduced-motion: reduce) { :root { transition: none; } }

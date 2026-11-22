@@ -1,0 +1,56 @@
+@import "./phases.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ivory: 251 246 240; --paper: 255 253 249; --ink: 59 36 56; --ink-soft: 107 74 102; --line: 226 208 205;
+  --gold: 169 132 70; --gold-deep: 127 94 36; --sage: 143 165 143; --sage-deep: 63 98 70; --warn: 168 84 42; --danger: 156 48 66;
+  color-scheme: light;
+}
+html { -webkit-text-size-adjust: 100%; }
+body {
+  @apply bg-ivory text-ink font-sans antialiased;
+  min-height: 100dvh; overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent;
+  background-image:
+    radial-gradient(120% 60% at 100% -10%, rgb(var(--glow) / .7), transparent 62%),
+    radial-gradient(90% 50% at -10% 0%, rgb(var(--soft) / .95), transparent 58%);
+  background-attachment: fixed;
+}
+h1, h2, h3 { @apply font-display font-medium tracking-tight; }
+.num { @apply font-display; font-variant-numeric: lining-nums tabular-nums; font-feature-settings: "lnum" 1, "tnum" 1; }
+.eyebrow { @apply text-label uppercase text-ink-soft font-medium; }
+.hairline { background: linear-gradient(90deg, transparent, rgb(var(--gold) / .55), transparent); height: 1px; }
+
+/* Surfaces: three deliberately different treatments so screens don't all read as identical cards */
+.surface { @apply bg-paper/85 rounded-petal shadow-petal border border-white/70 backdrop-blur-sm; }
+.surface-tint { @apply bg-accent-soft/70 rounded-petal border border-accent/10; }
+.surface-flat { @apply rounded-2xl border border-line/80 bg-paper/60; }
+
+.btn { @apply relative inline-flex items-center justify-center gap-2 rounded-pill bg-accent px-6 text-sm font-medium text-white min-h-[44px] transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none;
+  /* glossy: soft top sheen + darker base + thin inner highlight; text contrast checked by scripts/check-contrast.mjs */
+  background-image: linear-gradient(180deg, rgb(255 255 255 / .09), rgb(0 0 0 / .1));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 10px 20px -10px rgb(var(--accent) / .75); }
+.btn-soft { @apply inline-flex items-center justify-center gap-2 rounded-pill bg-accent-soft px-5 text-sm font-medium text-accent-deep min-h-[44px] transition active:scale-[.98] disabled:opacity-50; }
+.btn-quiet { @apply inline-flex items-center justify-center gap-2 rounded-pill border border-line px-5 text-sm font-medium text-ink min-h-[44px] bg-paper/60 transition active:scale-[.98] disabled:opacity-50; }
+.btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-pill bg-danger px-6 text-sm font-medium text-white min-h-[44px] disabled:opacity-50; }
+.field { @apply w-full rounded-2xl border border-line bg-paper px-4 min-h-[44px] text-[16px] text-ink outline-none placeholder:text-ink-soft/60 focus:border-accent focus:ring-2 focus:ring-accent/25; }
+.chip { @apply inline-flex items-center rounded-pill border border-line bg-paper/70 px-3 min-h-[36px] text-sm text-ink; }
+.chip[aria-pressed="true"], .chip[aria-checked="true"] { @apply bg-accent text-white border-accent; }
+:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; border-radius: 6px; }
+
+.safe-top { padding-top: max(env(safe-area-inset-top), 12px); }
+.safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 8px); }
+input, select, textarea, button { font: inherit; }
+.skeleton { @apply rounded-2xl bg-accent-soft/60; position: relative; overflow: hidden; }
+.skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .55), transparent); transform: translateX(-100%); animation: shimmer 1.6s infinite; }
+@keyframes shimmer { to { transform: translateX(100%); } }
+
+/* Reduced motion: honoured from the OS setting AND from the in-app preference */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+:root[data-reduce-motion="true"] *, :root[data-reduce-motion="true"] *::before, :root[data-reduce-motion="true"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+
+@keyframes twinkle { 0%, 100% { opacity: .25; transform: scale(.7) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(20deg); } }
+.pq-twinkle { animation: twinkle 3.2s ease-in-out 2; transform-origin: center; }
+.ribbon-edge { position: relative; }
+.ribbon-edge::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; border-radius: 999px 999px 0 0; background: repeating-linear-gradient(90deg, rgb(var(--gold) / .55) 0 10px, transparent 10px 16px); opacity: .6; }

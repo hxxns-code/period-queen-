@@ -1,0 +1,25 @@
+# Example reverse proxy: one HTTPS origin for both the frontend and the API (needed for SameSite=Strict cookies).
+# Replace pq.example.com. Run uvicorn with:  uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips=127.0.0.1
+pq.example.com {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# frame-ancestors can only be sent as a header (the meta CSP in index.html can't carry it)
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+	}
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle {
+		root * /srv/period-queen/frontend/dist
+		try_files {path} /index.html
+		file_server
+		# the service worker must always be revalidated so updates reach the phone
+		@sw path /sw.js
+		header @sw Cache-Control "no-cache"
+	}
+}

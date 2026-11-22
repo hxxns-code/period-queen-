@@ -1,0 +1,66 @@
+import logging
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
+
+from app.api.routes import router
+from app.core.config import get_settings
+from app.core.crypto import EncryptionError
+
+log = logging.getLogger("periodqueen")
+
+
+def create_app() -> FastAPI:
+    s = get_settings()
+    app = FastAPI(title="Period Queen API", docs_url=None if s.is_production else "/docs", redoc_url=None,
+                  openapi_url=None if s.is_production else "/openapi.json")
+    app.add_middleware(CORSMiddleware, allow_origins=s.cors_list, allow_credentials=True,
+                       allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Content-Type", "X-CSRF-Token"])
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        r = await call_next(request)
+        r.headers["X-Content-Type-Options"] = "nosniff"
+        r.headers["X-Frame-Options"] = "DENY"
+        r.headers["Referrer-Policy"] = "no-referrer"
+        r.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        r.headers["Cache-Control"] = "no-store"
+        if not request.url.path.startswith(("/docs", "/openapi")):
+            r.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+        if s.is_production:
+            r.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        return r
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(_: Request, exc: RequestValidationError):
+        # Never echo submitted values back: they can be health notes.
+        errs = [{"loc": [str(x) for x in e.get("loc", [])], "msg": str(e.get("msg", "invalid")).removeprefix("Value error, ")} for e in exc.errors()]
+        return JSONResponse({"detail": errs}, status_code=422)
+
+    @app.exception_handler(OperationalError)
+    async def db_down(_: Request, __: OperationalError):
+        return JSONResponse({"detail": "the database is unavailable right now"}, status_code=503)
+
+    @app.exception_handler(SQLAlchemyError)
+    async def db_err(_: Request, exc: SQLAlchemyError):
+        log.error("database error: %s", type(exc).__name__)  # class name only; never statement parameters
+        return JSONResponse({"detail": "something went wrong saving your data"}, status_code=500)
+
+    @app.exception_handler(EncryptionError)
+    async def enc_err(_: Request, exc: EncryptionError):
+        log.error("encryption error")
+        return JSONResponse({"detail": "stored data can't be read with the current encryption key"}, status_code=500)
+
+    @app.exception_handler(Exception)
+    async def unhandled(_: Request, exc: Exception):
+        log.error("unhandled error: %s", type(exc).__name__)
+        return JSONResponse({"detail": "something went wrong"}, status_code=500)
+
+    app.include_router(router)
+    return app
+
+
+app = create_app() if __name__ != "__main__" else None
