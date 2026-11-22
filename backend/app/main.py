@@ -1,3 +1,5 @@
+import hmac
+import ipaddress
 import logging
 
 from fastapi import FastAPI, Request
@@ -22,6 +24,18 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
+        if s.is_production and request.url.path.startswith("/api") and request.url.path != "/api/health":
+            supplied = request.headers.get("x-pq-proxy-secret", "")
+            if not hmac.compare_digest(supplied, s.api_proxy_secret):
+                return JSONResponse({"detail": "not found"}, status_code=404)
+            client_ip = request.headers.get("x-forwarded-for", "").split(",", 1)[0].strip()
+            try:
+                trusted_ip = ipaddress.ip_address(client_ip).compressed
+            except ValueError:
+                return JSONResponse({"detail": "invalid proxy request"}, status_code=400)
+            peer = request.client
+            request.scope["client"] = (trusted_ip, peer.port if peer else 0)
+
         r = await call_next(request)
         r.headers["X-Content-Type-Options"] = "nosniff"
         r.headers["X-Frame-Options"] = "DENY"
