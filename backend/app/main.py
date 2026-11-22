@@ -19,6 +19,7 @@ def create_app() -> FastAPI:
         r.headers["X-Content-Type-Options"] = "nosniff"
         r.headers["X-Frame-Options"] = "DENY"
         r.headers["Referrer-Policy"] = "no-referrer"
+        r.headers["Content-Security-Policy"] = "default-src 'none'; base-uri 'none'; frame-ancestors 'none'"
         r.headers["Cache-Control"] = "no-store"  # keep health data out of any cache
         if s.is_production:
             r.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
