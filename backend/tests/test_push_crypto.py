@@ -70,6 +70,21 @@ def test_push_is_encrypted_signed_and_decryptable_by_the_subscriber():
     assert claims["sub"] == "mailto:test@example.com" and claims["exp"] > claims.get("iat", 0)
 
 
+def test_https_subject_without_trailing_slash_works():
+    # Regression: VAPID_SUBJECT was set to "https://period-queen.pages.dev/" (trailing slash).
+    # py-vapid's subject regex rejects the slash, so every send raised VapidException and
+    # test pushes reported "nothing was delivered" even though the device was registered.
+    srv, _ = run_server()
+    try:
+        priv, pub = generate_keys()
+        s = Settings(secret_key="x" * 40, vapid_private_key=priv, vapid_public_key=pub,
+                     vapid_subject="https://period-queen.pages.dev")
+        _, sub, _ = make_sub(f"http://127.0.0.1:{srv.server_port}/push/https-subject")
+        assert send_push(sub, {"title": "t"}, s) == "ok"
+    finally:
+        srv.shutdown()
+
+
 def test_gone_endpoint_is_reported_so_the_subscription_can_be_removed():
     srv, _ = run_server(status=410)
     try:
