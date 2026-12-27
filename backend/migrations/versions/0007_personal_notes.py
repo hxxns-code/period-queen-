@@ -1,8 +1,8 @@
 """personal notes: tables + Hassan's initial collection (verbatim).
 
-Notes 1-12 and 14-15 are seeded as drafts awaiting Hassan's approval. Note 13 is the
-replacement message he supplied, seeded approved+active. Content is inserted EXACTLY
-as provided — no trimming, recasing or punctuation changes.
+All 15 notes are seeded approved+active: Hassan has reviewed and approved this exact
+collection ("only include the ones in the prompt"). Content is inserted EXACTLY as
+provided â€” no trimming, recasing or punctuation changes, and nothing else is seeded.
 
 Revision ID: 0007
 Revises: 0006
@@ -18,23 +18,23 @@ down_revision = "0006"
 branch_labels = None
 depends_on = None
 
-# (category, content, active) — content preserved byte-for-byte from Hassan's text.
+# (category, content, active) â€” content preserved byte-for-byte from Hassan's text.
 SEED = [
-    ("bad_day", "bad day eman? its okay:)) im here for you, always a text away. you dont have to figure everything out today. one thing at a time, yeah?", False),
-    ("bad_day", "hey eman, having a rough day? :(( well, unfortunately i cant fight the day for you but i can annoy you until it gets better HAHAHAHA", False),
-    ("bad_day", "eman, just a reminder that youre doing better than you think. dont be too hard on yourself okay? :))", False),
-    ("feeling_low", "hey feeling low eman? its okay. even the strongest people have days where they dont feel so strong. im here, always.", False),
-    ("feeling_low", "eman, you know you dont always have to be okay right? you can have bad days too. im not going anywhere :))", False),
-    ("feeling_low", "not every dictator has a great day everyday eman. what matters is making sure your citizens suffer equally HAHAHAHAHA. okay jokes aside, im here for you :))", False),
-    ("need_laugh", "eman, have you considered that maybe the problem is that you havent had enough snacks today? very serious investigation. will need further research.", False),
-    ("need_laugh", "breaking news: eman is required by law to smile at least once today. failure to comply will result in me being extremely annoying. thank you for your cooperation.", False),
-    ("need_laugh", "hey eman, just checking if the world has stopped revolving around you yet. no? understandable. carry on HAHAHAHA", False),
-    ("overthinking", "hey eman, stop being so mean to yourself :(( you wouldnt talk to someone you love like that, so why do it to yourself? be a little kinder to yourself okay?", False),
-    ("overthinking", "eman, you dont need to have everything figured out right now. youre allowed to take your time. genuinely, you're doing okay :))", False),
-    ("just_because", "hi eman:)) no particular reason for this note. just wanted to remind you that youre a very lovely human being and im very lucky to have you.", False),
+    ("bad_day", "bad day eman? its okay:)) im here for you, always a text away. you dont have to figure everything out today. one thing at a time, yeah?", True),
+    ("bad_day", "hey eman, having a rough day? :(( well, unfortunately i cant fight the day for you but i can annoy you until it gets better HAHAHAHA", True),
+    ("bad_day", "eman, just a reminder that youre doing better than you think. dont be too hard on yourself okay? :))", True),
+    ("feeling_low", "hey feeling low eman? its okay. even the strongest people have days where they dont feel so strong. im here, always.", True),
+    ("feeling_low", "eman, you know you dont always have to be okay right? you can have bad days too. im not going anywhere :))", True),
+    ("feeling_low", "not every dictator has a great day everyday eman. what matters is making sure your citizens suffer equally HAHAHAHAHA. okay jokes aside, im here for you :))", True),
+    ("need_laugh", "eman, have you considered that maybe the problem is that you havent had enough snacks today? very serious investigation. will need further research.", True),
+    ("need_laugh", "breaking news: eman is required by law to smile at least once today. failure to comply will result in me being extremely annoying. thank you for your cooperation.", True),
+    ("need_laugh", "hey eman, just checking if the world has stopped revolving around you yet. no? understandable. carry on HAHAHAHA", True),
+    ("overthinking", "hey eman, stop being so mean to yourself :(( you wouldnt talk to someone you love like that, so why do it to yourself? be a little kinder to yourself okay?", True),
+    ("overthinking", "eman, you dont need to have everything figured out right now. youre allowed to take your time. genuinely, you're doing okay :))", True),
+    ("just_because", "hi eman:)) no particular reason for this note. just wanted to remind you that youre a very lovely human being and im very lucky to have you.", True),
     ("just_because", "just a little reminder that youll be in my bloodstream soon . thats it. thats the entire announcement. you may now continue with your day :))", True),
-    ("just_because", "eman, i hope something makes you smile today. and if nothing does, well, i volunteer as tribute HAHAHAHA", False),
-    ("just_because", "hey you. just wanted to say that im proud of you. not because of anything youve achieved, but simply because of the person you are. :))", False),
+    ("just_because", "eman, i hope something makes you smile today. and if nothing does, well, i volunteer as tribute HAHAHAHA", True),
+    ("just_because", "hey you. just wanted to say that im proud of you. not because of anything youve achieved, but simply because of the person you are. :))", True),
 ]
 
 

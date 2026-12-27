@@ -105,7 +105,7 @@ def test_legacy_neutral_rows_are_converted_to_ivory_and_downgrade_works():
     assert _alembic(url, "upgrade", "head").returncode == 0
 
 
-def test_0007_seeds_hassans_15_notes_verbatim_and_only_note13_is_live():
+def test_0007_seeds_hassans_15_approved_notes_verbatim():
     import importlib
     import sqlite3
     d = tempfile.mkdtemp(); url = "sqlite:///" + os.path.join(d, "m7.db"); path = os.path.join(d, "m7.db")
@@ -120,10 +120,11 @@ def test_0007_seeds_hassans_15_notes_verbatim_and_only_note13_is_live():
     assert "eman, you dont need to have everything figured out right now. youre allowed to take your time. genuinely, you're doing okay :))" in content
     assert "not every dictator has a great day everyday eman. what matters is making sure your citizens suffer equally HAHAHAHAHA. okay jokes aside, im here for you :))" in content
     assert "bad day eman? its okay:)) im here for you, always a text away. you dont have to figure everything out today. one thing at a time, yeah?" in content
-    # only note 13 is active; the other 14 are drafts
+    # all 15 notes are approved by Hassan and live; nothing else is seeded
     active = [r for r in rows if r[2] == "active" and r[3] == 1]
-    assert len(active) == 1 and active[0][0].startswith("just a little reminder that youll be in my bloodstream soon")
-    assert sum(1 for r in rows if r[2] == "draft" and r[3] == 0) == 14
+    assert len(active) == 15
+    assert sum(1 for r in rows if r[2] == "draft" or not r[3]) == 0
+    assert con.execute("SELECT count(*) FROM personal_notes WHERE approved_at IS NOT NULL").fetchone()[0] == 15
     # category counts: 3 / 3 / 3 / 2 / 4
     from collections import Counter
     assert Counter(r[1] for r in rows) == {"bad_day": 3, "feeling_low": 3, "need_laugh": 3, "overthinking": 2, "just_because": 4}
