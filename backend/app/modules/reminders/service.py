@@ -77,9 +77,17 @@ def due(r: Reminder, ctx: Ctx) -> Due | None:
         if r.kind == "daily_checkin":
             if ctx.checked_in_today:
                 return None  # already done today: don't nag
-            return Due(key, "check-in time", "how are you today? a few taps, and you can skip anything.")
+            return Due(key, "make sure to log in for today", "log your check-in for today before bed. a few taps, and you can skip anything.")
         return Due(key, r.title or "reminder", r.body or "")
     n = ctx.summary.get("next_period")
+    if r.kind == "prediction_updated":
+        # Event-like: fires whenever the estimate changes (worker polls, so within ~30s).
+        if not n:
+            return None
+        key = f"P:{n['expected']}|{n['earliest']}|{n['latest']}|{n['confidence']}"
+        if r.last_key == key:
+            return None
+        return Due(key, "your period estimate changed", f"your next period is now estimated around {_day(n['expected'])}. it's an estimate, not a certainty.")
     if not n or r.kind not in ("period_upcoming", "period_check"):
         return None
     expected = date.fromisoformat(n["expected"])
@@ -90,7 +98,11 @@ def due(r: Reminder, ctx: Ctx) -> Due | None:
         target_day = expected - timedelta(days=r.offset_days)
         if ctx.summary.get("status") == "period_in_progress" or ctx.today != target_day or ctx.now < at_local(target_day, r.time_local, ctx.zone):
             return None
-        return Due(key, "your period may be coming", f"estimated around {_day(n['earliest'])} to {_day(n['latest'])}. it's an estimate, not a certainty.")
+        if ctx.summary.get("trend") == "earlier":
+            body = f"your recent cycles have been shorter, so it may come earlier than {_day(n['expected'])}. it's an estimate, not a certainty."
+        else:
+            body = f"estimated around {_day(n['earliest'])} to {_day(n['latest'])}. it's an estimate, not a certainty."
+        return Due(key, "your period may be coming", body)
     target_day = expected + timedelta(days=r.offset_days)
     last_start = ctx.summary.get("last_period_start")
     if (last_start and date.fromisoformat(last_start) >= expected - timedelta(days=10)) or ctx.today != target_day or ctx.now < at_local(target_day, r.time_local, ctx.zone):

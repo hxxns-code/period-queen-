@@ -2,6 +2,8 @@ import { MotionConfig } from "framer-motion";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Field, Sheet } from "../components/ui";
 import { ApiError, api, onUnauthenticated } from "../services/api";
+import { deviceTimeZone, timezoneToSync } from "../services/dates";
+import { currentSubscription, ensurePushSubscription, permission } from "../services/push";
 import type { Me, Phase, Preferences, ThemeMode } from "../types";
 import { readStoredTheme, storeTheme } from "./themeStore";
 
@@ -32,10 +34,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     setAuth((a) => (a.kind === "in" ? a : { kind: "checking" }));
+    // Start preferences at the same time as the auth check (one less sequential round-trip
+    // on cold starts), then sync the stored timezone to the device's region automatically
+    // so "today", reminders and predictions follow wherever she is — no manual change needed.
+    const prefsPromise = (async () => {
+      try {
+        const p = await api.prefs();
+        const sync = timezoneToSync(p.timezone, deviceTimeZone());
+        if (sync && typeof api.savePrefs === "function") {
+          try { setPrefs(await api.savePrefs({ timezone: sync })); return; } catch { /* keep stored */ }
+        }
+        setPrefs(p);
+      } catch { /* signed out / offline: preferences load again after login */ }
+    })();
     try {
       const me = await api.me();
       setAuth({ kind: "in", me });
-      api.prefs().then(setPrefs).catch(() => {});
+      void prefsPromise;
     } catch (e) {
       // 401 = genuinely signed out. Anything else (network, 5xx) = the server is unreachable: do NOT show the login page.
       if (e instanceof ApiError && e.isUnauthenticated) setAuth({ kind: "out" });
@@ -44,6 +59,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  // Keep the stored timezone following the device region while the app stays open
+  // (e.g. she travels, or the phone crosses midnight in a new zone).
+  const prefsRef = useRef<Preferences | null>(null);
+  useEffect(() => { prefsRef.current = prefs; }, [prefs]);
+  useEffect(() => {
+    const onTzChange = async () => {
+      const current = prefsRef.current;
+      const sync = current ? timezoneToSync(current.timezone, deviceTimeZone()) : null;
+      if (sync && typeof api.savePrefs === "function") {
+        try { setPrefs(await api.savePrefs({ timezone: sync })); } catch { /* retry next load */ }
+      }
+    };
+    window.addEventListener("timezonechange" as string, onTzChange as EventListener);
+    return () => window.removeEventListener("timezonechange" as string, onTzChange as EventListener);
+  }, []);
+
+  // Re-register this device for closed-app push without prompting, when permission was
+  // already granted and the server has push configured. First-time permission still needs
+  // her tap in My Space (browser rule); after that, pings arrive even with the app closed.
+  useEffect(() => {
+    if (auth.kind !== "in" || typeof api.notificationStatus !== "function" || typeof api.subscribePush !== "function") return;
+    let stop = false;
+    void (async () => {
+      try {
+        if (permission() !== "granted" || (await currentSubscription())) return;
+        const st = await api.notificationStatus();
+        if (stop || !st.push_available || !st.public_key) return;
+        const sub = await ensurePushSubscription(st.public_key);
+        if (sub && !stop) await api.subscribePush(sub);
+      } catch { /* best effort; My Space offers the manual toggle */ }
+    })();
+    return () => { stop = true; };
+  }, [auth.kind]);
   useEffect(() => onUnauthenticated(() => { setAuth({ kind: "out" }); setPrefs(null); }), []);
 
   // theme + reduced motion on <html>

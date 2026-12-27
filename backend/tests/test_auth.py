@@ -85,3 +85,13 @@ def test_validation_errors_do_not_echo_input(authed):
     secret = "SYNTHETIC-PRIVATE-NOTE-" + "x" * 2100
     r = authed.post("/api/periods", json={"start_date": "2026-01-01", "notes": secret})
     assert r.status_code == 422 and "SYNTHETIC-PRIVATE-NOTE" not in r.text
+
+
+def test_jwt_session_token_round_trip():
+    # Regression: make_session_token previously referenced a non-existent
+    # `session_hours` setting, so it would raise AttributeError if ever called.
+    from app.core.security import make_session_token, read_session_token
+    token = make_session_token("some-user-id", "csrf-abc")
+    data = read_session_token(token)
+    assert data["sub"] == "some-user-id"
+    assert data["csrf"] == "csrf-abc"

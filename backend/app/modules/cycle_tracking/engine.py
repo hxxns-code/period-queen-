@@ -12,6 +12,8 @@ from statistics import mean, pstdev
 
 MIN_PLAUSIBLE, MAX_PLAUSIBLE = 15, 90
 OPEN_PERIOD_GRACE_DAYS = 14  # an open period older than this is treated as "end not logged", not as still bleeding
+APPROACHING_DAYS = 7  # mark "approaching" once the estimated window is within this many days
+TREND_TOLERANCE_DAYS = 2  # a cycle must deviate this many days from the average to count as a trend
 
 
 @dataclass
@@ -42,6 +44,38 @@ def _consistency(std: float | None) -> str:
     if std is None:
         return "unknown"
     return "consistent" if std <= 2 else "some variation" if std <= 4 else "wide variation"
+
+
+def cycle_trend(lens: list[dict]) -> str | None:
+    """Whether the most recent completed cycle departs from the established pattern (the
+    average of the prior cycles). Requires >=3 logged cycles and a >=2-day deviation so a
+    single short or long cycle isn't mistaken for a trend. Returns 'earlier'/'later'/'steady',
+    or None without enough history."""
+    if len(lens) < 3:
+        return None
+    prior = [c["days"] for c in lens[:-1]]
+    prior_avg = sum(prior) / len(prior)
+    last = lens[-1]["days"]
+    if last <= prior_avg - TREND_TOLERANCE_DAYS:
+        return "earlier"
+    if last >= prior_avg + TREND_TOLERANCE_DAYS:
+        return "later"
+    return "steady"
+
+
+def prediction_status(n: dict | None, today: date, recorded: int) -> str:
+    """Classify the expected-period state: no_data | insufficient | upcoming | approaching | expected | passed."""
+    if n is None:
+        return "no_data" if recorded == 0 else "insufficient"
+    earliest = date.fromisoformat(n["earliest"])
+    latest = date.fromisoformat(n["latest"])
+    if today > latest:
+        return "passed"
+    if earliest <= today <= latest:
+        return "expected"
+    if 0 <= (earliest - today).days <= APPROACHING_DAYS:
+        return "approaching"
+    return "upcoming"
 
 
 def phase_on_day(day: date, periods: list[Period], avg_len: float | None) -> str | None:
@@ -76,7 +110,8 @@ def summarise(periods: list[Period], today: date, typical_cycle: int | None = No
         "cycle_length_range": [min(days), max(days)] if days else None, "consistency": _consistency(std),
         "average_period_duration": round(mean(durations), 1) if durations else None,
         "last_period_start": None, "last_period_end": None, "cycle_day": None, "status": "no_data",
-        "phase": "unknown", "next_period": None, "ovulation_estimate": None, "notes": [], "disclaimer":
+        "phase": "unknown", "next_period": None, "ovulation_estimate": None, "trend": cycle_trend(lens),
+        "prediction_status": "no_data", "notes": [], "disclaimer":
         "Everything below 'logged' is an estimate. It is not medical advice and not contraception.",
     }
     if not ps:
@@ -89,6 +124,7 @@ def summarise(periods: list[Period], today: date, typical_cycle: int | None = No
     res["cycle_day"] = cd if cd >= 1 else None
     if cd < 1:
         res["notes"].append("the latest logged period starts after today")
+        res["prediction_status"] = "insufficient"
         return res
 
     # --- prediction (range + confidence) ---
@@ -132,4 +168,5 @@ def summarise(periods: list[Period], today: date, typical_cycle: int | None = No
         ph = phase_on_day(today, ps, basis_len)
         res["phase"] = ph or "unknown"
         res["status"] = "between_periods" if ph else "late_or_unclear"
+    res["prediction_status"] = prediction_status(res["next_period"], today, len(ps))
     return res

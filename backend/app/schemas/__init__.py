@@ -191,7 +191,7 @@ _HHMM = _re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
 class ReminderIn(BaseModel):
-    kind: Literal["period_upcoming", "period_check", "daily_checkin", "custom"]
+    kind: Literal["period_upcoming", "period_check", "prediction_updated", "daily_checkin", "custom"]
     title: str | None = Field(default=None, max_length=80)
     body: str | None = Field(default=None, max_length=200)
     time_local: str = "09:00"

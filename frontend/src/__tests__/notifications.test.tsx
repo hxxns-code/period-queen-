@@ -68,7 +68,7 @@ describe("notification settings", () => {
   it("server push not configured: says so, offers on-device only, never offers server push", async () => {
     vi.mocked(api.notificationStatus).mockResolvedValue({ ...ST, push_available: false, public_key: null, setup_hint: "server push isn't set up (VAPID keys missing)." });
     renderApp(<NotificationsCard />);
-    expect(await screen.findByText(/VAPID keys missing/)).toBeInTheDocument();
+    expect(await screen.findByText(/push keys \(VAPID\)/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "allow on-device notifications" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "turn on server push" })).not.toBeInTheDocument();
   });

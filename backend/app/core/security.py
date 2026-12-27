@@ -24,7 +24,7 @@ def verify_password(pw: str, hashed: str) -> bool:
 
 def make_session_token(user_id: str, csrf: str) -> str:
     s = get_settings()
-    exp = datetime.now(timezone.utc) + timedelta(hours=s.session_hours)
+    exp = datetime.now(timezone.utc) + timedelta(days=s.session_absolute_days)
     return jwt.encode({"sub": user_id, "csrf": csrf, "exp": exp}, s.secret_key, algorithm=_ALGO)
 
 

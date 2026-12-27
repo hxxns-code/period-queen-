@@ -13,7 +13,16 @@ self.addEventListener("fetch", (e) => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return; // network only
   if (req.mode === "navigate") {
-    e.respondWith(fetch(req).catch(() => caches.match("/index.html").then((r) => r || caches.match("/offline.html"))));
+    // Stale-while-revalidate: open instantly from the cached shell, refresh it in the
+    // background for next time. Falls back to the network on first install/offline shell miss.
+    e.respondWith((async () => {
+      const cached = await caches.match("/index.html");
+      const network = fetch(req).then((res) => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("/index.html", copy)); }
+        return res;
+      }).catch(() => cached || caches.match("/offline.html"));
+      return cached || network;
+    })());
     return;
   }
   if (/^\/(assets|icons)\//.test(url.pathname) || url.pathname === "/manifest.webmanifest") {
@@ -32,6 +41,7 @@ self.addEventListener("push", (event) => {
     body: typeof data.body === "string" ? data.body.slice(0, 200) : "",
     tag: typeof data.tag === "string" ? data.tag.slice(0, 60) : "pq",
     icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", data: { url: "/" },
+    vibrate: [150, 75, 150], silent: false, requireInteraction: false,
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });

@@ -199,7 +199,7 @@ def test_system_prompt_contains_safety_rules(authed, fake):
     allow_ai(authed)
     authed.post(f"/api/companion/conversations/{new_chat(authed)}/messages", json={"content": "hello"})
     sp = fake.calls[0][0]
-    for needle in ("never diagnose", "112", "pregnancy", "not a person and not a doctor", "no emojis", "contraception"):
+    for needle in ("never diagnose", "112", "pregnancy", "not a real person and not a doctor", "no emojis", "contraception"):
         assert needle in sp
 
 

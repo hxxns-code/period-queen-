@@ -100,7 +100,8 @@ def test_weekly_and_once():
 
 def test_daily_checkin_skips_when_already_done():
     r = R("daily_checkin", "20:00")
-    assert service.due(r, ctx(local(2026, 11, 18, 20, 5))) is not None
+    d = service.due(r, ctx(local(2026, 11, 18, 20, 5)))
+    assert d is not None and d.title == "make sure to log in for today" and "log your check-in for today" in d.body
     assert service.due(r, ctx(local(2026, 11, 18, 20, 5), checked=True)) is None
 
 

@@ -1,0 +1,28 @@
+name: Keep backend warm
+
+# Render's free web services spin down after ~15 minutes idle, so the first visit of the
+# day can wait ~a minute for the backend to wake. Polling the public health endpoint every
+# 10 minutes keeps the instance awake. The health path is exempt from the proxy-secret gate.
+# NOTE: scheduled workflows run from the repository's DEFAULT branch.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping backend health (via Cloudflare proxy)
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 https://period-queen.pages.dev/api/health || true)
+            echo "attempt $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "backend did not answer healthy" >&2
+          exit 1

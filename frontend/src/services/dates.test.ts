@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, monthGrid, periodDays, rangeDays } from "./dates";
+import { addDays, deviceTimeZone, monthGrid, periodDays, rangeDays, timezoneToSync } from "./dates";
 
 describe("dates", () => {
   it("builds a Monday-first 42 cell grid", () => {
@@ -19,4 +19,11 @@ describe("dates", () => {
     expect(addDays("2026-10-24", 2)).toBe("2026-10-26");
   });
   it("rangeDays is inclusive", () => { expect(rangeDays("2026-01-01", "2026-01-03").size).toBe(3); });
+  it("auto-syncs the stored timezone to the device region", () => {
+    expect(timezoneToSync("Europe/Berlin", "Africa/Cairo")).toBe("Africa/Cairo");
+    expect(timezoneToSync("Africa/Cairo", "Africa/Cairo")).toBeNull();
+    expect(timezoneToSync(undefined, "Europe/Berlin")).toBe("Europe/Berlin");
+    expect(timezoneToSync("Europe/Berlin", null)).toBeNull();
+    expect(typeof deviceTimeZone()).toBe("string");
+  });
 });

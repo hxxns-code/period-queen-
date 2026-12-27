@@ -1,4 +1,5 @@
 import type { CompanionStatus, ConversationSummary, ChatMessage, NotificationStatus, PendingReminder, Reminder, ReminderInput, SendResult, Verse, CheckIn, CheckInPatch, Consent, HealthProfile, Insights, Me, Period, PeriodInput, Preferences, Profile, RoutineItem, Summary } from "../types";
+import { deviceTimeZone } from "./dates";
 
 /** status 0 = network failure (server unreachable), which is NOT the same as being signed out (401). */
 export class ApiError extends Error {
@@ -22,6 +23,10 @@ function detailText(d: unknown): string {
 
 async function req<T>(method: string, path: string, body?: unknown, opts: { quiet401?: boolean } = {}): Promise<T> {
   const headers: Record<string, string> = {};
+  // The device's timezone, so "today" on the phone matches the server's check-in date guard
+  // around midnight even if the saved preference timezone lags behind.
+  const tz = deviceTimeZone();
+  if (tz) headers["X-Time-Zone"] = tz;
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const t = readCsrf();
   if (t && method !== "GET") headers["X-CSRF-Token"] = t;

@@ -54,6 +54,24 @@ def test_future_checkin_rejected(authed):
     assert authed.patch(f"/api/checkins/{iso(T + timedelta(days=3))}", json={"mood": 3}).status_code == 422
 
 
+def test_checkin_yesterday_and_phone_tomorrow_allowed(authed):
+    # Logging yesterday (e.g. in bed after midnight for the day just lived) is always allowed.
+    assert authed.patch(f"/api/checkins/{iso(T - timedelta(days=1))}", json={"mood": 2}).status_code == 200
+    # "Tomorrow" in the stored timezone is allowed as a one-day grace: the phone's date can
+    # roll over at its own midnight while the saved timezone is still on yesterday.
+    assert authed.patch(f"/api/checkins/{iso(T + timedelta(days=1))}", json={"mood": 3}).status_code == 200
+    # ...but genuinely future dates beyond the grace day are still rejected.
+    assert authed.patch(f"/api/checkins/{iso(T + timedelta(days=2))}", json={"mood": 3}).status_code == 422
+
+
+def test_checkin_accepts_device_timezone_header(authed):
+    # A valid X-Time-Zone from the device is honoured (and an invalid one falls back safely).
+    day = iso(T + timedelta(days=1))
+    assert authed.patch(f"/api/checkins/{day}", json={"mood": 4}, headers={"X-Time-Zone": "Pacific/Auckland"}).status_code == 200
+    assert authed.patch(f"/api/checkins/{day}", json={"mood": 5}, headers={"X-Time-Zone": "Mars/Olympus"}).status_code == 200
+    assert authed.patch(f"/api/checkins/{iso(T + timedelta(days=3))}", json={"mood": 3}, headers={"X-Time-Zone": "Pacific/Auckland"}).status_code == 422
+
+
 # ---------- periods ----------
 def add(c, start, end=None, **kw):
     return c.post("/api/periods", json={"start_date": iso(start), "end_date": iso(end) if end else None, **kw})
@@ -123,10 +141,11 @@ def test_user_local_date_beats_server_utc_date(db):
     c = new_client(); login(c)
     c.post("/api/consent", json={"purpose": "health_data_processing", "granted": True})
     assert c.patch("/api/checkins/2026-03-11", json={"mood": 3}).status_code == 200  # Berlin 'today'
-    assert c.patch("/api/checkins/2026-03-12", json={"mood": 3}).status_code == 422
+    assert c.patch("/api/checkins/2026-03-12", json={"mood": 3}).status_code == 200  # one-day midnight grace
+    assert c.patch("/api/checkins/2026-03-13", json={"mood": 3}).status_code == 422  # beyond the grace day
     assert c.patch("/api/preferences", json={"timezone": "UTC"}).status_code == 200
-    assert c.patch("/api/checkins/2026-03-12", json={"mood": 3}).status_code == 422
-    assert c.patch("/api/checkins/2026-03-11", json={"mood": 3}).status_code == 422  # UTC user: still Mar 10
+    assert c.patch("/api/checkins/2026-03-12", json={"mood": 3}).status_code == 422  # UTC today is Mar 10 (+1 grace = Mar 11)
+    assert c.patch("/api/checkins/2026-03-11", json={"mood": 3}).status_code == 200  # inside the grace day
 
 
 def test_invalid_timezone_rejected(authed):

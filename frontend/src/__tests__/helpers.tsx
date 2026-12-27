@@ -12,7 +12,8 @@ export const SUMMARY: Summary = {
   recorded_periods: 3, cycle_lengths: [{ start: "2026-01-01", days: 28 }, { start: "2026-01-29", days: 28 }], average_cycle_length: 28, cycle_length_std: 0, cycle_length_range: [28, 28], consistency: "consistent",
   average_period_duration: 5, last_period_start: "2026-02-26", last_period_end: "2026-03-02", cycle_day: 10, status: "between_periods", phase: "follicular",
   next_period: { earliest: "2026-03-24", expected: "2026-03-26", latest: "2026-03-28", confidence: "medium", basis: "logged_cycles", days_until_expected: 16 },
-  ovulation_estimate: { earliest: "2026-03-10", latest: "2026-03-14", note: "rough estimate only." }, notes: [], disclaimer: "estimates",
+  ovulation_estimate: { earliest: "2026-03-10", latest: "2026-03-14", note: "rough estimate only." },
+  trend: "steady", prediction_status: "upcoming", notes: [], disclaimer: "estimates",
 };
 export const HEALTH: HealthProfile = { conditions_status: "unanswered", conditions_text: null, medications_status: "unanswered", medications_text: null, allergies_status: "unanswered", allergies_text: null, skin_type: null, skin_concerns: null };
 export const CONSENT: Consent = { version: "v1", purposes: [{ purpose: "health_data_processing", required: true, granted: true, current_version: true, recorded_at: null }, { purpose: "external_ai", required: false, granted: false, current_version: false, recorded_at: null }], history: [] };

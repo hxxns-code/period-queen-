@@ -90,7 +90,7 @@ export default function MySpace() {
                 <Field label="usual period (days)" hint="optional">{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={15} className="field" value={pl} onChange={(e) => setPl(e.target.value)} />}</Field>
               </div>
               <p className="text-xs text-ink-soft">only used for a rough estimate until you've logged enough cycles.</p>
-              <Field label="timezone" hint="decides what 'today' means for your logs">{(id) => (
+              <Field label="timezone" hint="updates automatically from your device's region — this decides what 'today' means">{(id) => (
                 <select id={id} className="field" value={prefs?.timezone ?? "Europe/Berlin"} onChange={async (e) => { try { await api.savePrefs({ timezone: e.target.value }); await refresh(); ok("profile", "timezone saved"); } catch (x) { bad("profile", x); } }}>
                   {[...new Set([prefs?.timezone ?? "Europe/Berlin", ...ZONES])].map((z) => <option key={z}>{z}</option>)}
                 </select>)}</Field>

@@ -1,6 +1,8 @@
+import asyncio
 import hmac
 import ipaddress
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -15,12 +17,49 @@ from app.core.crypto import EncryptionError
 log = logging.getLogger("periodqueen")
 
 
+def _dispatch_once() -> None:
+    from sqlalchemy.orm import Session
+
+    from app.database.session import get_engine
+    from app.modules.reminders.service import dispatch_due
+    from app.modules.reminders.webpush import send_push
+
+    with Session(get_engine()) as db:
+        dispatch_due(db, send_push)
+
+
+async def _reminder_loop() -> None:
+    while True:
+        try:
+            await asyncio.to_thread(_dispatch_once)
+        except Exception as e:  # noqa: BLE001 - counts/types only, never content
+            log.warning("in-process reminder tick failed: %s", type(e).__name__)
+        await asyncio.sleep(30)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    s = get_settings()
+    task = None
+    if s.inprocess_reminder_worker:
+        from app.modules.reminders.webpush import push_configured
+
+        if push_configured(s):
+            task = asyncio.create_task(_reminder_loop())
+            log.info("in-process reminder worker started")
+        else:
+            log.warning("INPROCESS_REMINDER_WORKER is on but VAPID keys are missing; push disabled")
+    yield
+    if task:
+        task.cancel()
+
+
 def create_app() -> FastAPI:
     s = get_settings()
     app = FastAPI(title="Period Queen API", docs_url=None if s.is_production else "/docs", redoc_url=None,
-                  openapi_url=None if s.is_production else "/openapi.json")
+                  openapi_url=None if s.is_production else "/openapi.json", lifespan=lifespan)
     app.add_middleware(CORSMiddleware, allow_origins=s.cors_list, allow_credentials=True,
-                       allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Content-Type", "X-CSRF-Token"])
+                       allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Content-Type", "X-CSRF-Token", "X-Time-Zone"])
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):

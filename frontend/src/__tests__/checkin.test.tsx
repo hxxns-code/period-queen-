@@ -46,6 +46,14 @@ describe("check-in form", () => {
     await waitFor(() => expect(api.patchCheckin).toHaveBeenCalledWith("2026-03-10", { sleep_hours: 0 }));
   });
 
+  it("yesterday can be selected (logging in bed after midnight)", async () => {
+    render(<CheckInForm day="2026-03-10" />);
+    fireEvent.click(await screen.findByRole("button", { name: /yesterday/i }));
+    fireEvent.click(await screen.findByRole("button", { name: "energy 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "save check-in" }));
+    await waitFor(() => expect(api.patchCheckin).toHaveBeenCalledWith("2026-03-09", { energy: 2 }));
+  });
+
   it("shows a save error without losing the draft", async () => {
     vi.mocked(api.patchCheckin).mockRejectedValueOnce(new Error("can't reach the server"));
     render(<CheckInForm day="2026-03-10" />);

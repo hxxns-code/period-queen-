@@ -21,3 +21,12 @@ def user_zone(user) -> ZoneInfo:
 
 def user_today(user) -> date:
     return clock.now().astimezone(user_zone(user)).date()
+
+
+def today_in_timezone(name: str | None) -> date | None:
+    """Today in a client-supplied IANA timezone (e.g. the phone's), or None if absent/invalid.
+    The phone's local date is what the user sees, so at midnight it can be a day ahead of the
+    date computed from the stored preference timezone."""
+    if not name or not valid_timezone(name):
+        return None
+    return clock.now().astimezone(ZoneInfo(name)).date()

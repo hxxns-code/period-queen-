@@ -23,5 +23,18 @@ def cycle_context(db: Session, user: User, today: date | None = None) -> str:
         parts.append(f"average logged cycle length about {s['average_cycle_length']} days")
     n = s["next_period"]
     if n:
-        parts.append(f"next period estimated between {n['earliest']} and {n['latest']} ({n['confidence']} confidence)")
-    return "cycle context (shared by the user, all values are estimates from her own logs): " + "; ".join(parts) + "."
+        status = s["prediction_status"]
+        expected = n["expected"]
+        if status == "passed":
+            timing = f"the estimated date ({expected}) has passed and no new period has been logged yet"
+        elif status == "expected":
+            timing = f"it is expected around now ({expected})"
+        else:
+            d = max(n["days_until_expected"], 0)
+            timing = f"it is expected in {d} day{'s' if d != 1 else ''} (around {expected})"
+        parts.append(f"next period: {timing}; estimated window {n['earliest']} to {n['latest']} ({n['confidence']} confidence)")
+        if s["trend"] == "earlier":
+            parts.append("her recent cycles have been shorter than her average, so it may arrive earlier than the estimate")
+        elif s["trend"] == "later":
+            parts.append("her recent cycles have been longer than her average, so it may arrive later than the estimate")
+    return "cycle context (shared by the user; all values are estimates from her own logs, not certain dates): " + "; ".join(parts) + "."

@@ -26,3 +26,37 @@ services:
         value: "7"
       - key: SESSION_ABSOLUTE_DAYS
         value: "30"
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
+  # Background worker: delivers due reminders as Web Push so notifications ping the phone
+  # even when the app is closed. Needs the same secrets as the web service, plus VAPID keys
+  # (generate with: python -m app.tools.generate_vapid). Without it, push is not sent.
+  - type: worker
+    name: period-queen-reminder-worker
+    runtime: python
+    plan: starter  # background workers require a paid plan; on the free web plan use INPROCESS_REMINDER_WORKER=true instead
+    region: frankfurt
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m app.tools.reminder_worker
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: NOTES_ENCRYPTION_KEY
+        sync: false
+      - key: API_PROXY_SECRET
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false

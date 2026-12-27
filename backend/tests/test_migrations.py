@@ -46,6 +46,38 @@ def test_every_theme_the_api_accepts_saves_on_a_migrated_database():
         config.get_settings().database_url = old_url; dbsession._engine = old_engine; dbsession._Session = old_session  # restore BOTH, or later tests talk to the temp DB
 
 
+def test_0006_seeds_daily_checkin_reminder_and_allows_prediction_updated():
+    import sqlite3
+    d = tempfile.mkdtemp(); url = "sqlite:///" + os.path.join(d, "m6.db"); path = os.path.join(d, "m6.db")
+    assert _alembic(url, "upgrade", "0005").returncode == 0
+    con = sqlite3.connect(path)
+    con.execute("PRAGMA foreign_keys=OFF")
+    con.execute("INSERT INTO users (id,email,password_hash,is_active,created_at,updated_at) VALUES ('11111111111111111111111111111111','a@example.com','x',1,'2026-01-01','2026-01-01')")
+    con.commit(); con.close()
+    assert _alembic(url, "upgrade", "head").returncode == 0
+    con = sqlite3.connect(path)
+    rows = con.execute("SELECT kind, time_local, enabled FROM reminders").fetchall()
+    assert rows == [("daily_checkin", "21:00", 1)]  # seeded nightly nudge for the existing account
+    # the widened CHECK now accepts the prediction_updated kind
+    con.execute("INSERT INTO reminders (id,user_id,kind,time_local,recurrence,offset_days,enabled,created_at,updated_at)"
+                " VALUES ('22222222222222222222222222222222','11111111111111111111111111111111','prediction_updated','09:00','event',0,1,'2026-01-01','2026-01-01')")
+    con.commit()
+    con.execute("DELETE FROM reminders WHERE kind='prediction_updated'"); con.commit(); con.close()
+    # downgrade removes the seeded reminder and narrows the constraint again
+    assert _alembic(url, "downgrade", "0005").returncode == 0
+    con = sqlite3.connect(path)
+    assert con.execute("SELECT count(*) FROM reminders").fetchone()[0] == 0
+    raised = False
+    try:
+        con.execute("INSERT INTO reminders (id,user_id,kind,time_local,recurrence,offset_days,enabled,created_at,updated_at)"
+                    " VALUES ('33333333333333333333333333333333','11111111111111111111111111111111','prediction_updated','09:00','event',0,1,'2026-01-01','2026-01-01')")
+    except sqlite3.IntegrityError:
+        raised = True
+    assert raised
+    con.close()
+    assert _alembic(url, "upgrade", "head").returncode == 0
+
+
 def test_legacy_neutral_rows_are_converted_to_ivory_and_downgrade_works():
     import sqlite3
     d = tempfile.mkdtemp(); url = "sqlite:///" + os.path.join(d, "m.db"); path = os.path.join(d, "m.db")

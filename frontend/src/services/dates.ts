@@ -3,6 +3,7 @@ export const parse = (s: string) => { const [y, m, d] = s.split("-").map(Number)
 export const todayIso = () => iso(new Date());
 export const addDays = (s: string, n: number) => { const d = parse(s); return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
 export const fmtShort = (s: string) => parse(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+export const fmtMed = (s: string) => parse(s).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 export const fmtLong = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
 /** 6x7 grid of ISO dates (Monday-first) covering the month of `anchor`. */
@@ -32,3 +33,13 @@ export function rangeDays(from: string, to: string): Set<string> {
 }
 
 export function greeting(h = new Date().getHours()) { return h < 5 ? "Hello" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; }
+
+/** The device's IANA timezone (its region), e.g. "Europe/Berlin". Null if unavailable. */
+export function deviceTimeZone(): string | null {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch { return null; }
+}
+
+/** The timezone to store, or null when the stored one already matches the device's region. */
+export function timezoneToSync(stored: string | null | undefined, device: string | null): string | null {
+  return device && device !== stored ? device : null;
+}

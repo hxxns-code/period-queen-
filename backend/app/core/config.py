@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     vapid_private_key: str = ""      # Web Push (server-delivered notifications). Generate with: python -m app.tools.generate_vapid
     vapid_public_key: str = ""
     vapid_subject: str = ""          # e.g. mailto:you@example.com (required by push services)
+    inprocess_reminder_worker: bool = False  # run the reminder dispatcher inside the web process (free-plan fallback)
 
     @property
     def is_production(self) -> bool:

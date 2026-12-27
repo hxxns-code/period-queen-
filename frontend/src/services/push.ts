@@ -13,12 +13,18 @@ export const permission = (): NotificationPermission | "unsupported" => ("Notifi
 
 export async function registration(): Promise<ServiceWorkerRegistration | null> {
   if (!("serviceWorker" in navigator)) return null;
-  return (await navigator.serviceWorker.getRegistration()) ?? null;
+  try {
+    const reg = (await navigator.serviceWorker.getRegistration()) ?? null;
+    // Some browsers (notably iOS Safari outside the installed PWA) return a registration
+    // with NO pushManager. Treat that as "no push here" instead of crashing on access.
+    return reg && "pushManager" in reg && reg.pushManager ? reg : null;
+  } catch { return null; }
 }
 
 export async function currentSubscription(): Promise<PushSubscription | null> {
   const reg = await registration();
-  return reg ? reg.pushManager.getSubscription() : null;
+  if (!reg) return null;
+  try { return await reg.pushManager.getSubscription(); } catch { return null; }
 }
 
 function keyBytes(b64: string): Uint8Array {
@@ -31,11 +37,29 @@ export async function subscribeThisDevice(publicKey: string): Promise<{ endpoint
   const perm = await Notification.requestPermission();
   if (perm !== "granted") throw new Error(perm === "denied" ? "notifications are blocked for this app. allow them in your phone's settings, then try again." : "permission wasn't granted.");
   const reg = await registration();
-  if (!reg) throw new Error("the app isn't installed as a web app here yet (no service worker). open the production/installed app and try again.");
-  const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) as BufferSource }));
+  if (!reg) throw new Error("this browser can't register for push here. on iphone, add period queen to your home screen and open it from there, then try again.");
+  let sub: PushSubscription;
+  try {
+    sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) as BufferSource }));
+  } catch { throw new Error("this browser couldn't register for push here. on iphone, open period queen from your home screen, then try again."); }
   const j = sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
   if (!j.endpoint || !j.keys?.p256dh || !j.keys?.auth) throw new Error("this browser returned an incomplete push subscription.");
   return { endpoint: j.endpoint, keys: { p256dh: j.keys.p256dh, auth: j.keys.auth } };
+}
+
+/** Subscribe WITHOUT prompting: only when permission was already granted (e.g. she tapped
+ *  "turn on server push" once). Used to re-register this device automatically on later visits
+ *  so closed-app push pings keep arriving. Returns null when there is nothing to subscribe. */
+export async function ensurePushSubscription(publicKey: string): Promise<{ endpoint: string; keys: { p256dh: string; auth: string } } | null> {
+  if (permission() !== "granted") return null;
+  const reg = await registration();
+  if (!reg) return null;
+  try {
+    const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) as BufferSource }));
+    const j = sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
+    if (!j.endpoint || !j.keys?.p256dh || !j.keys?.auth) return null;
+    return { endpoint: j.endpoint, keys: { p256dh: j.keys.p256dh, auth: j.keys.auth } };
+  } catch { return null; }
 }
 
 export async function unsubscribeThisDevice(): Promise<string | null> {

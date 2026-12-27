@@ -11,7 +11,9 @@ export interface Summary {
   recorded_periods: number; cycle_lengths: { start: string; days: number }[]; average_cycle_length: number | null; cycle_length_std: number | null;
   cycle_length_range: [number, number] | null; consistency: string; average_period_duration: number | null;
   last_period_start: string | null; last_period_end: string | null; cycle_day: number | null; status: string; phase: Phase;
-  next_period: NextPeriod | null; ovulation_estimate: { earliest: string; latest: string; note: string } | null; notes: string[]; disclaimer: string;
+  next_period: NextPeriod | null; ovulation_estimate: { earliest: string; latest: string; note: string } | null;
+  trend: "earlier" | "later" | "steady" | null; prediction_status: "no_data" | "insufficient" | "upcoming" | "approaching" | "expected" | "passed";
+  notes: string[]; disclaimer: string;
 }
 export interface CheckIn { day: string; mood: number | null; energy: number | null; pain: number | null; skin: number | null; sleep_hours: number | null; hydration_glasses: number | null; symptoms: string[] }
 export type CheckInPatch = Partial<Omit<CheckIn, "day">>;
@@ -35,7 +37,7 @@ export interface CompanionStatus { configured: boolean; provider: string | null;
 export interface ChatMessage { id: string; role: "user" | "assistant"; content: string; safety: "none" | "concern" | "urgent" | "crisis"; created_at: string }
 export interface ConversationSummary { id: string; title: string; updated_at: string }
 export interface SendResult { user_message: ChatMessage; assistant_message: ChatMessage; escalation: "see_clinician" | "urgent" | "crisis" | null }
-export type ReminderKind = "period_upcoming" | "period_check" | "daily_checkin" | "custom";
+export type ReminderKind = "period_upcoming" | "period_check" | "prediction_updated" | "daily_checkin" | "custom";
 export interface Reminder { id: string; kind: ReminderKind; title: string | null; body: string | null; time_local: string; recurrence: "once" | "daily" | "weekly" | "event"; weekdays: number[]; once_date: string | null; offset_days: number; enabled: boolean; next: string | null; last_sent_at: string | null }
 export type ReminderInput = { kind: ReminderKind; title?: string | null; body?: string | null; time_local: string; recurrence?: "once" | "daily" | "weekly"; weekdays?: number[]; once_date?: string | null; offset_days?: number | null; enabled?: boolean };
 export interface NotificationStatus { push_available: boolean; public_key: string | null; subscriptions: number; detail: "private" | "detailed"; setup_hint: string | null }

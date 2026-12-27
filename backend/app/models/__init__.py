@@ -221,7 +221,7 @@ class Reminder(Base, TimestampMixin):
     last_key: Mapped[str | None] = mapped_column(String(40))   # what was last delivered (a date or an estimated-start key): prevents repeats
     last_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     __table_args__ = (
-        CheckConstraint("kind IN ('period_upcoming','period_check','daily_checkin','custom')", name="ck_reminder_kind"),
+        CheckConstraint("kind IN ('period_upcoming','period_check','prediction_updated','daily_checkin','custom')", name="ck_reminder_kind"),
         CheckConstraint("recurrence IN ('once','daily','weekly','event')", name="ck_reminder_recurrence"),
         CheckConstraint("offset_days BETWEEN 0 AND 14", name="ck_reminder_offset"),
     )

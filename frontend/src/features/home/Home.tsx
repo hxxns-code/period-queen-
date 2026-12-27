@@ -11,7 +11,7 @@ import PeriodForm from "../../components/PeriodForm";
 import { EmptyState, ErrorState, ScreenLoading, SectionTitle, Sheet, Skeleton } from "../../components/ui";
 import { useAsync } from "../../hooks/useAsync";
 import { api } from "../../services/api";
-import { fmtLong, fmtShort, greeting, todayIso } from "../../services/dates";
+import { fmtLong, fmtMed, fmtShort, greeting, todayIso } from "../../services/dates";
 import type { CheckIn, Summary } from "../../types";
 
 const NOTES = [
@@ -29,14 +29,56 @@ const CONF: Record<string, string> = { low: "low confidence", medium: "medium co
 
 function NextPeriod({ s }: { s: Summary }) {
   const n = s.next_period;
-  if (s.status === "period_end_not_logged") return <p className="text-sm text-ink-soft">this period has no end date yet. <Link className="underline" to="/cycle">add it</Link> to keep your numbers accurate.</p>;
-  if (!n) return <p className="text-sm text-ink-soft">log one more period start and an estimate appears here.</p>;
+  if (s.status === "period_end_not_logged")
+    return <p className="text-sm text-ink-soft">this period has no end date yet. <Link className="underline" to="/cycle">add it</Link> to keep your numbers accurate.</p>;
+
+  if (s.status === "period_in_progress")
+    return (
+      <div>
+        <p className="eyebrow">you're on your period</p>
+        <p className="num mt-1 text-3xl">day {s.cycle_day}</p>
+        {n && <p className="mt-1 text-sm text-ink-soft">your next period is expected around {fmtMed(n.expected)}.</p>}
+      </div>
+    );
+
+  if (!n)
+    return (
+      <div>
+        <p className="eyebrow">next period · estimate</p>
+        <p className="mt-2 font-display text-xl italic text-ink-soft">{s.recorded_periods === 0 ? "log your first period and an estimate appears here." : "log one more period start and an estimate appears here."}</p>
+      </div>
+    );
+
   const d = n.days_until_expected;
+  const status = s.prediction_status;
+  const trend = s.trend;
+  const conf = CONF[n.confidence];
+  const basis = n.basis === "self_reported" ? "the typical length you entered" : "your recorded cycle history";
+
+  let headline: string, sub: string;
+  if (status === "passed") {
+    headline = "your period hasn't been logged yet";
+    sub = `it was expected around ${fmtShort(n.expected)}. if it started, log it so your estimates stay useful.`;
+  } else if (status === "expected") {
+    headline = "your period is expected around now";
+    sub = `estimated window ${fmtShort(n.earliest)} – ${fmtShort(n.latest)}.`;
+  } else if (status === "approaching") {
+    headline = d === 1 ? "your period is expected tomorrow" : `your period is expected in ${d} days`;
+    sub = `around ${fmtShort(n.expected)}.`;
+  } else {
+    headline = "your next period is expected around";
+    sub = `in about ${d} day${d === 1 ? "" : "s"}.`;
+  }
+
   return (
     <div>
       <p className="eyebrow">next period · estimate</p>
-      <p className="num mt-1 text-3xl">{fmtShort(n.earliest)} – {fmtShort(n.latest)}</p>
-      <p className="mt-1 text-sm text-ink-soft">most likely around {fmtShort(n.expected)}{d >= 0 ? `, in about ${d} day${d === 1 ? "" : "s"}` : ""} · {CONF[n.confidence]}</p>
+      <p className="font-display text-2xl italic leading-tight mt-1">{headline}</p>
+      <p className="num mt-2 text-4xl leading-none">{fmtMed(n.expected)}</p>
+      <p className="mt-2 text-sm text-ink-soft">{sub}</p>
+      {trend === "earlier" && <p className="mt-2 text-sm text-accent-deep">your recent cycles have been shorter, so it may arrive earlier than this.</p>}
+      {trend === "later" && <p className="mt-2 text-sm text-accent-deep">your recent cycles have been longer, so it may arrive a little later.</p>}
+      <p className="mt-2 text-xs text-ink-soft">based on {basis} · {conf}</p>
     </div>
   );
 }

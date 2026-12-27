@@ -6,7 +6,7 @@ import { currentSubscription, permission, subscribeThisDevice, support, unsubscr
 import type { NotificationStatus, Reminder, ReminderInput, ReminderKind } from "../../types";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
-const KIND_LABEL: Record<ReminderKind, string> = { period_upcoming: "period coming up", period_check: "did my period start?", daily_checkin: "daily check-in", custom: "my own reminder" };
+const KIND_LABEL: Record<ReminderKind, string> = { period_upcoming: "period coming up", period_check: "did my period start?", prediction_updated: "period estimate changed", daily_checkin: "daily check-in", custom: "my own reminder" };
 
 function Chip({ on, children }: { on: boolean; children: React.ReactNode }) {
   return <span className={`chip !min-h-[28px] text-xs ${on ? "!border-sage-deep/40 !text-sage-deep" : ""}`}>{children}</span>;
@@ -63,7 +63,7 @@ export function NotificationsCard() {
       {!sup.supported && <p role="note" className="mt-3 text-sm text-ink-soft">this browser can't do push notifications. reminders will still show inside the app.</p>}
       {sup.supported && sup.ios && !sup.standalone && <p role="note" className="mt-3 rounded-2xl bg-warn/10 p-3 text-sm">on iphone, notifications only work after you add the app to your Home Screen: Safari → Share → Add to Home Screen, then open it from there.</p>}
       {perm === "denied" && <p role="note" className="mt-3 rounded-2xl bg-warn/10 p-3 text-sm">notifications are blocked. allow them for this app in your phone or browser settings (on iphone: Settings → Notifications → period queen), then come back.</p>}
-      {st && !st.push_available && st.setup_hint && <p className="mt-3 text-xs text-ink-soft">for whoever runs the app: {st.setup_hint} see docs/notifications.md.</p>}
+      {st && !st.push_available && <p className="mt-3 text-xs text-ink-soft">phone pings while the app is closed aren't switched on yet — the server still needs its push keys (VAPID). reminders still show while the app is open. (for whoever runs the app: see docs/notifications.md)</p>}
 
       <div className="mt-4 flex flex-wrap gap-2">
         {sup.supported && st?.push_available && !subscribed && perm !== "denied" && <button className="btn" disabled={busy} onClick={enablePush}>turn on server push</button>}
@@ -72,7 +72,7 @@ export function NotificationsCard() {
       </div>
       {err && <p role="alert" className="mt-3 text-sm text-danger">{err}</p>}
       {msg && <p role="status" className="mt-3 text-sm text-sage-deep">{msg}</p>}
-      <Toggle checked={prefs?.notification_detail === "detailed"} onChange={setDetail} label="show details on the lock screen" description="off by default: notifications just say 'a gentle reminder is waiting', so nothing private shows on a locked phone." />
+      <Toggle checked={prefs?.notification_detail === "detailed"} onChange={setDetail} label="show details on the lock screen" description="off by default: notifications just say 'a gentle reminder is waiting', so nothing private shows on a locked phone. this only changes what a notification says — it doesn't turn notifications on." />
     </div>
   );
 }
