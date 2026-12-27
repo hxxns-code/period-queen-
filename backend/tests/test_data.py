@@ -126,6 +126,38 @@ def test_duplicate_start_and_delete(authed):
     assert authed.delete(f"/api/periods/{p['id']}").status_code == 204 and authed.get("/api/periods").json() == []
 
 
+def _history(authed, offsets):
+    for off in offsets:
+        s = T - timedelta(days=off)
+        assert add(authed, s, s + timedelta(days=4)).status_code == 201
+
+
+def test_prediction_outcome_on_time(authed):
+    _history(authed, [84, 56, 28])
+    r = add(authed, T).json()
+    o = r["prediction_outcome"]
+    assert o["timing"] == "on_time" and o["difference_days"] == 0 and o["cycle_length"] == 28 and o["average_cycle_length"] == 28.0
+    assert o["expected"] == iso(T) and o["actual_start"] == iso(T)
+
+
+def test_prediction_outcome_early_and_late(authed):
+    _history(authed, [84, 56, 28])
+    o = add(authed, T - timedelta(days=4)).json()["prediction_outcome"]
+    assert o["timing"] == "early" and o["difference_days"] == -4 and o["cycle_length"] == 24
+
+
+def test_prediction_outcome_late(authed):
+    _history(authed, [91, 63, 35])
+    o = add(authed, T).json()["prediction_outcome"]
+    assert o["timing"] == "late" and o["difference_days"] == 7 and o["cycle_length"] == 35
+
+
+def test_prediction_outcome_none_without_history_and_in_list(authed):
+    r = add(authed, T - timedelta(days=5), T - timedelta(days=1)).json()
+    assert r["prediction_outcome"] is None
+    assert authed.get("/api/periods").json()[0]["prediction_outcome"] is None
+
+
 def test_summary_uses_logged_data(authed):
     for i in range(3):
         s = T - timedelta(days=70 - 28 * i)
@@ -245,7 +277,7 @@ def test_delete_account_removes_everything(authed, db):
 def test_routines_crud_and_completion(authed):
     it = authed.post("/api/glow/routines", json={"kind": "morning", "name": "spf", "note": "reapply"}).json()
     assert authed.put("/api/glow/completions", json={"item_id": it["id"], "day": iso(T), "done": True}).status_code == 200
-    items = authed.get("/api/glow/routines").json()["items"]
+    items = authed.get(f"/api/glow/routines?day={iso(T)}").json()["items"]  # explicit day: immune to a midnight rollover mid-test
     assert items[0]["done"] is True and items[0]["note"] == "reapply"
     authed.put("/api/glow/completions", json={"item_id": it["id"], "day": iso(T), "done": False})
     assert authed.get("/api/glow/routines").json()["items"][0]["done"] is False

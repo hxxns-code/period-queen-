@@ -87,6 +87,15 @@ class PeriodIn(BaseModel):
         return self
 
 
+class PredictionOutcomeOut(BaseModel):
+    expected: date
+    actual_start: date
+    difference_days: int  # actual minus expected (negative = early)
+    timing: Literal["early", "on_time", "late"]
+    cycle_length: int | None = None
+    average_cycle_length: float | None = None
+
+
 class PeriodOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
@@ -96,6 +105,7 @@ class PeriodOut(BaseModel):
     pain: int | None
     notes: str | None
     version: int
+    prediction_outcome: PredictionOutcomeOut | None = None
 
     @field_validator("id", mode="before")
     @classmethod

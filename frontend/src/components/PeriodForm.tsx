@@ -6,7 +6,7 @@ import { Field } from "./ui";
 
 const FLOW: Intensity[] = ["spotting", "light", "medium", "heavy"];
 
-export default function PeriodForm({ initial, defaultStart, onSaved, onCancel }: { initial?: Period; defaultStart?: string; onSaved: () => void; onCancel?: () => void }) {
+export default function PeriodForm({ initial, defaultStart, onSaved, onCancel }: { initial?: Period; defaultStart?: string; onSaved: (saved: Period) => void; onCancel?: () => void }) {
   const [start, setStart] = useState(initial?.start_date ?? defaultStart ?? todayIso());
   const [end, setEnd] = useState(initial?.end_date ?? "");
   const [flow, setFlow] = useState<Intensity | null>(initial?.intensity ?? null);
@@ -31,7 +31,7 @@ export default function PeriodForm({ initial, defaultStart, onSaved, onCancel }:
     if (v) return;
     const body = { start_date: start, end_date: end || null, intensity: flow, pain, notes: notes.trim() || null, version: initial?.version };
     setBusy(true);
-    try { initial ? await api.updatePeriod(initial.id, body) : await api.addPeriod(body); onSaved(); }
+    try { const saved = initial ? await api.updatePeriod(initial.id, body) : await api.addPeriod(body); onSaved(saved); }
     catch (x) { setErr(x instanceof Error ? x.message : "could not save"); } finally { setBusy(false); }
   }
 

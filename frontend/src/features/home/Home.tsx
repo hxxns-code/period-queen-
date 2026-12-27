@@ -12,7 +12,7 @@ import { EmptyState, ErrorState, ScreenLoading, SectionTitle, Sheet, Skeleton } 
 import { useAsync } from "../../hooks/useAsync";
 import { api } from "../../services/api";
 import { fmtLong, fmtMed, fmtShort, greeting, todayIso } from "../../services/dates";
-import type { CheckIn, Summary } from "../../types";
+import type { CheckIn, PredictionOutcome, Summary } from "../../types";
 
 const NOTES = [
   "you don't have to do everything today. one kind thing for yourself counts.",
@@ -23,8 +23,6 @@ const NOTES = [
   "small routines add up. so does being kind about the days you skip them.",
   "your body is allowed to be different from yesterday.",
 ];
-const noteForToday = () => NOTES[Math.floor(Date.now() / 86400000) % NOTES.length];
-
 const CONF: Record<string, string> = { low: "low confidence", medium: "medium confidence", high: "higher confidence" };
 
 function NextPeriod({ s }: { s: Summary }) {
@@ -83,6 +81,44 @@ function NextPeriod({ s }: { s: Summary }) {
   );
 }
 
+export function CelebrationCard({ outcome, onClose }: { outcome: PredictionOutcome; onClose: () => void }) {
+  const d = outcome.difference_days;
+  const headline = outcome.timing === "on_time" ? "right on time!" : outcome.timing === "early" ? "a little early — logged and learned" : "a little later than expected — logged and learned";
+  const detail = d === 0
+    ? `expected ${fmtShort(outcome.expected)}, started ${fmtShort(outcome.actual_start)}. spot on.`
+    : `expected ${fmtShort(outcome.expected)}, started ${fmtShort(outcome.actual_start)} (${Math.abs(d)} day${Math.abs(d) === 1 ? "" : "s"} ${d < 0 ? "early" : "late"}).`;
+  return (
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="surface-tint relative p-5" aria-label="prediction result">
+      <button type="button" onClick={onClose} aria-label="dismiss" className="btn-quiet !min-h-[36px] absolute right-3 top-3 !px-3">×</button>
+      <p className="eyebrow">your prediction</p>
+      <h2 className="mt-1 flex items-center gap-2 font-display text-3xl italic"><Sparkle size={22} />{headline}</h2>
+      <p className="mt-2 text-sm text-ink-soft">{detail}</p>
+      {outcome.cycle_length && <p className="mt-1 text-sm text-ink-soft">that makes this cycle {outcome.cycle_length} days{outcome.average_cycle_length ? ` (your usual is about ${Math.round(outcome.average_cycle_length)})` : ""}. tomorrow's estimate will use it.</p>}
+    </motion.section>
+  );
+}
+
+export function ComfortCard({ s, today }: { s: Summary; today: CheckIn | null }) {
+  const early = s.status === "period_in_progress" && (s.cycle_day ?? 99) <= 3;
+  const rough = (today?.pain ?? 0) >= 7;
+  if (!early && !rough) return null;
+  return (
+    <section className="surface-flat relative overflow-hidden p-5" aria-label="comfort card">
+      <div className="absolute right-3 top-3 opacity-80"><Moonie size={44} /></div>
+      <p className="eyebrow">a softer day</p>
+      <h2 className="mt-1 font-display text-3xl italic">be gentle with yourself today</h2>
+      <p className="mt-2 max-w-sm text-sm text-ink-soft">
+        {early ? "the first days can be the hardest. rest counts, warmth counts, doing less counts." : "that sounds like a rough day. you don't have to push through it."}
+        {s.average_period_duration ? ` your periods usually last about ${Math.round(s.average_period_duration)} days.` : ""}
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link className="btn-soft" to="/glow">open your comfort routines</Link>
+        <Link className="btn-quiet" to="/companion">talk it through with hassan</Link>
+      </div>
+    </section>
+  );
+}
+
 function TodayCard({ c, onOpen }: { c: CheckIn | null; onOpen: () => void }) {
   const answered = c ? [c.mood, c.energy, c.pain, c.skin, c.sleep_hours, c.hydration_glasses].filter((v) => v !== null).length : 0;
   const bits = c ? [c.mood && `mood ${c.mood}/5`, c.energy && `energy ${c.energy}/5`, c.pain !== null && `pain ${c.pain}/10`, c.sleep_hours !== null && `${c.sleep_hours}h sleep`, c.hydration_glasses !== null && `${c.hydration_glasses} glasses`, ...c.symptoms].filter(Boolean) as string[] : [];
@@ -100,22 +136,35 @@ function TodayCard({ c, onOpen }: { c: CheckIn | null; onOpen: () => void }) {
 export default function Home() {
   const { auth, setEstimatedPhase } = useApp();
   const state = useAsync(async () => {
-    const [summary, periods, quran, today] = await Promise.all([api.summary(), api.periods(), api.quranDaily(), api.checkin(todayIso())]);
-    return { summary, periods, quran, today };
+    const [summary, periods, quran, today, checkins] = await Promise.all([api.summary(), api.periods(), api.quranDaily(), api.checkin(todayIso()), api.checkins().catch(() => [] as CheckIn[])]);
+    return { summary, periods, quran, today, checkins };
   });
   const [sheet, setSheet] = useState<null | "period" | "checkin">(null);
-  const [week, setWeek] = useState<{ sleep: number | null; days: number } | null>(null);
+  const [celebration, setCelebration] = useState<PredictionOutcome | null>(null);
+  const [noteIdx, setNoteIdx] = useState(() => Math.floor(Date.now() / 86400000) % NOTES.length);
   useEffect(() => { if (state.data) setEstimatedPhase(state.data.summary.phase); }, [state.data, setEstimatedPhase]);
-  useEffect(() => {
-    api.checkins().then((rows) => { const w = rows.slice(0, 7).filter((r) => r.sleep_hours !== null); setWeek({ sleep: w.length ? Math.round((w.reduce((a, r) => a + (r.sleep_hours ?? 0), 0) / w.length) * 10) / 10 : null, days: w.length }); }).catch(() => {});
-  }, [state.data]);
 
   if (state.loading && !state.data) return <ScreenLoading />;
   if (state.error || !state.data) return <div className="pt-8"><ErrorState message={state.error ?? "could not load"} retry={state.reload} /></div>;
-  const { summary: s, periods, quran, today } = state.data;
+  const { summary: s, periods, quran, today, checkins } = state.data;
   const name = auth.kind === "in" ? auth.me.display_name : null;
   const phase = PHASE_COPY[s.phase];
-  const done = () => { setSheet(null); state.reload(); };
+  const weekRows = checkins.slice(0, 7).filter((r) => r.sleep_hours !== null);
+  const week = weekRows.length ? { sleep: Math.round((weekRows.reduce((a, r) => a + (r.sleep_hours ?? 0), 0) / weekRows.length) * 10) / 10, days: weekRows.length } : null;
+  const monthPrefix = todayIso().slice(0, 7);
+  const monthCheckins = checkins.filter((c) => c.day.startsWith(monthPrefix)).length;
+  const monthPeriods = periods.filter((p) => p.start_date.startsWith(monthPrefix)).length;
+  const milestones = [
+    s.recorded_periods >= 3 ? "3 cycles tracked" : null,
+    s.recorded_periods >= 6 ? "6 cycles tracked" : null,
+    checkins.length >= 7 ? "7 check-in days" : null,
+    checkins.length >= 30 ? "30 check-in days" : null,
+  ].filter(Boolean) as string[];
+  const periodSaved = (saved: { prediction_outcome?: PredictionOutcome | null }) => {
+    setSheet(null);
+    if (saved.prediction_outcome) setCelebration(saved.prediction_outcome);
+    state.reload();
+  };
 
   return (
     <div className="pt-6">
@@ -125,6 +174,8 @@ export default function Home() {
         <div className="absolute -right-4 -top-4"><Tower size={92} /></div>
       </header>
       <div className="my-4"><BraidDivider /></div>
+
+      {celebration && <div className="mb-6"><CelebrationCard outcome={celebration} onClose={() => setCelebration(null)} /></div>}
 
       <div className="grid gap-6 md:grid-cols-[1.05fr_1fr] md:gap-8">
         <div className="space-y-6">
@@ -144,8 +195,20 @@ export default function Home() {
             {s.notes.slice(0, 2).map((n) => <p key={n} className="mt-2 text-xs text-ink-soft">{n}</p>)}
             <button className="btn mt-5 w-full" onClick={() => setSheet("period")}>{s.status === "period_in_progress" ? "update this period" : "log a period"}</button>
           </motion.section>
+          <ComfortCard s={s} today={today} />
           <TodayCard c={today} onOpen={() => setSheet("checkin")} />
           {week?.sleep != null && <p className="px-1 text-sm text-ink-soft">this week you logged sleep on {week.days} day{week.days === 1 ? "" : "s"}, averaging <span className="num text-lg text-ink">{week.sleep}</span> hours.</p>}
+          {(monthCheckins > 0 || monthPeriods > 0 || milestones.length > 0) && (
+            <section className="surface-flat p-5" aria-label="your month so far">
+              <p className="eyebrow">your month so far</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {monthCheckins > 0 && <span className="chip">{monthCheckins} check-in day{monthCheckins === 1 ? "" : "s"}</span>}
+                {monthPeriods > 0 && <span className="chip">{monthPeriods} period{monthPeriods === 1 ? "" : "s"} logged</span>}
+                {s.average_cycle_length && <span className="chip">usual cycle · {Math.round(s.average_cycle_length)} days</span>}
+              </div>
+              {milestones.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2">{milestones.map((m) => <span key={m} className="chip !border-sage-deep/40 !text-sage-deep"><Sparkle size={12} /> {m}</span>)}</div>}
+            </section>
+          )}
         </div>
 
         <div className="space-y-6">
@@ -156,8 +219,11 @@ export default function Home() {
           </section>
           <section className="surface-flat relative p-5 pr-24">
             <p className="eyebrow">a little note</p>
-            <p className="mt-2 font-display text-2xl italic leading-snug">{noteForToday()}</p>
-            <div className="absolute bottom-3 right-3"><Moonie size={64} /></div>
+            <p className="mt-2 font-display text-2xl italic leading-snug">{NOTES[noteIdx % NOTES.length]}</p>
+            <motion.button type="button" whileTap={{ scale: 0.88 }} onClick={() => setNoteIdx((i) => i + 1)} aria-label="give moonie a hug for a new note" className="absolute bottom-3 right-3 rounded-full focus:outline-none">
+              <Moonie size={64} />
+            </motion.button>
+            <p className="mt-2 text-xs text-ink-soft">tap moonie for a hug and a fresh note</p>
           </section>
           <section className="surface-flat p-5" aria-labelledby="verse-h">
             <p className="eyebrow" id="verse-h">daily verse</p>
@@ -182,7 +248,7 @@ export default function Home() {
       </div>
       <p className="mx-auto mt-10 max-w-sm text-center text-xs text-ink-soft">period queen offers tracking and general education. it can't diagnose anything, and estimates aren't medical advice or contraception.</p>
 
-      <Sheet open={sheet === "period"} onClose={() => setSheet(null)} title="log a period"><PeriodForm onSaved={done} onCancel={() => setSheet(null)} /></Sheet>
+      <Sheet open={sheet === "period"} onClose={() => setSheet(null)} title="log a period"><PeriodForm onSaved={periodSaved} onCancel={() => setSheet(null)} /></Sheet>
       <Sheet open={sheet === "checkin"} onClose={() => setSheet(null)} title="check in"><CheckInForm onSaved={() => state.reload()} /></Sheet>
     </div>
   );

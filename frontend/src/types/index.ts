@@ -4,7 +4,8 @@ export type Intensity = "spotting" | "light" | "medium" | "heavy";
 export type AnswerStatus = "unanswered" | "none" | "reported";
 
 export interface Me { email: string; display_name: string | null; onboarding_completed: boolean; needs_consent: boolean; consent_version: string }
-export interface Period { id: string; start_date: string; end_date: string | null; intensity: Intensity | null; pain: number | null; notes: string | null; version: number }
+export interface PredictionOutcome { expected: string; actual_start: string; difference_days: number; timing: "early" | "on_time" | "late"; cycle_length: number | null; average_cycle_length: number | null }
+export interface Period { id: string; start_date: string; end_date: string | null; intensity: Intensity | null; pain: number | null; notes: string | null; version: number; prediction_outcome?: PredictionOutcome | null }
 export type PeriodInput = Omit<Period, "id" | "version"> & { version?: number };
 export interface NextPeriod { earliest: string; expected: string; latest: string; confidence: "low" | "medium" | "high"; basis: string; days_until_expected: number }
 export interface Summary {

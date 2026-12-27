@@ -95,8 +95,10 @@ def delete_all(user: User = Depends(current_user), db: Session = Depends(get_db)
     db.commit()
 
 
-def _store(db: Session, c: Conversation, user: User, role: str, text: str, level: str = "none") -> Message:
+def _store(db: Session, c: Conversation, user: User, role: str, text: str, level: str = "none", at=None) -> Message:
     m = Message(conversation_id=c.id, user_id=user.id, role=role, content=text, safety=level)
+    if at is not None:
+        m.created_at = at
     db.add(m)
     return m
 
@@ -112,9 +114,12 @@ def send(cid: str, body: ChatIn, user: User = Depends(current_user), db: Session
     screen = safety.screen(text)
 
     def finish(user_text: str, reply: str, level: str, flag: str | None):
-        um = _store(db, c, user, "user", user_text, level)
+        # Explicit timestamps 1ms apart: messages are ordered by created_at, and two rows
+        # flushed in the same instant can tie (falling back to random UUID order).
+        now = clock.now()
+        um = _store(db, c, user, "user", user_text, level, at=now)
         db.flush()
-        am = _store(db, c, user, "assistant", reply, level)
+        am = _store(db, c, user, "assistant", reply, level, at=now + timedelta(milliseconds=1))
         if not c.title:
             c.title = user_text[:40]
         c.updated_at = clock.now()

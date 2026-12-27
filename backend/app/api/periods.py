@@ -10,11 +10,42 @@ from app.api.deps import current_user, require_consent
 from app.core.tz import user_today
 from app.database.session import get_db
 from app.models import PeriodEntry, User
-from app.modules.cycle_tracking.engine import Period, summarise
-from app.schemas import PeriodIn, PeriodOut
+from app.modules.cycle_tracking.engine import TREND_TOLERANCE_DAYS, Period, summarise
+from app.schemas import PeriodIn, PeriodOut, PredictionOutcomeOut
 
 router = APIRouter(tags=["cycle"])
 STALE_OPEN_DAYS = 21  # an open period older than this is treated as forgotten, so it no longer blocks new entries
+
+
+def prediction_outcome(db: Session, user: User, actual_start: date, exclude_id: uuid.UUID | None = None) -> dict | None:
+    """Compare an actual period start with the estimate made from the *other* logged cycles.
+
+    Returns None when there is no estimate to compare against (not enough history). A start
+    within TREND_TOLERANCE_DAYS of the expected date counts as on time — one-day wobbles are
+    not treated as early/late events.
+    """
+    others = [p for p in db.scalars(select(PeriodEntry).where(PeriodEntry.user_id == user.id)) if p.id != exclude_id]
+    if not others:
+        return None
+    prof = user.profile
+    summary = summarise([Period(p.start_date, p.end_date) for p in others], user_today(user),
+                        prof.typical_cycle_length if prof else None, prof.typical_period_length if prof else None)
+    n = summary.get("next_period")
+    if not n:
+        return None
+    expected = date.fromisoformat(n["expected"])
+    diff = (actual_start - expected).days
+    timing = "on_time" if abs(diff) <= TREND_TOLERANCE_DAYS else "early" if diff < 0 else "late"
+    last_start = max(p.start_date for p in others)
+    gap = (actual_start - last_start).days
+    return {
+        "expected": expected,
+        "actual_start": actual_start,
+        "difference_days": diff,
+        "timing": timing,
+        "cycle_length": gap if 15 <= gap <= 90 and actual_start > last_start else None,
+        "average_cycle_length": summary.get("average_cycle_length"),
+    }
 
 
 def validate_period(db: Session, user: User, body: PeriodIn, exclude: uuid.UUID | None = None) -> None:
@@ -43,13 +74,16 @@ def list_periods(user: User = Depends(current_user), db: Session = Depends(get_d
 @router.post("/periods", response_model=PeriodOut, status_code=201)
 def create_period(body: PeriodIn, user: User = Depends(require_consent), db: Session = Depends(get_db)):
     validate_period(db, user, body)
+    outcome = prediction_outcome(db, user, body.start_date)
     p = PeriodEntry(user_id=user.id, **body.model_dump(exclude={"version"}))
     db.add(p)
     try:
         db.commit()
     except IntegrityError:
         db.rollback(); raise HTTPException(409, "a period starting on that date already exists")
-    return p
+    out = PeriodOut.model_validate(p)
+    out.prediction_outcome = PredictionOutcomeOut(**outcome) if outcome else None
+    return out
 
 
 def _own(db: Session, user: User, pid: str) -> PeriodEntry:
@@ -71,11 +105,14 @@ def update_period(pid: str, body: PeriodIn, user: User = Depends(require_consent
     if body.version != p.version:
         raise HTTPException(409, "this entry was changed elsewhere. reload it and try again.")
     validate_period(db, user, body, exclude=p.id)
+    outcome = prediction_outcome(db, user, body.start_date, exclude_id=p.id) if body.start_date != p.start_date else None
     for k, v in body.model_dump(exclude={"version"}).items():
         setattr(p, k, v)
     p.version += 1
     db.commit()
-    return p
+    out = PeriodOut.model_validate(p)
+    out.prediction_outcome = PredictionOutcomeOut(**outcome) if outcome else None
+    return out
 
 
 @router.delete("/periods/{pid}", status_code=204)

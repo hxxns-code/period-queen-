@@ -16,6 +16,12 @@ os.environ["AI_API_KEY"] = ""
 os.environ["AI_MODEL"] = ""
 os.environ["AI_BASE_URL"] = ""
 
+# ...and with server push unconfigured (a developer .env may hold real VAPID keys).
+os.environ["VAPID_PRIVATE_KEY"] = ""
+os.environ["VAPID_PUBLIC_KEY"] = ""
+os.environ["VAPID_SUBJECT"] = ""
+os.environ["INPROCESS_REMINDER_WORKER"] = "false"
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
