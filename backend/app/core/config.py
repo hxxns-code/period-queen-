@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     ai_model: str = ""               # required when a provider is set; no default because model names change
     ai_base_url: str = ""            # optional override (OpenAI-compatible servers, proxies, local models)
     ai_timeout_seconds: int = 30
-    ai_max_tokens: int = 700
+    ai_max_tokens: int = 500   # companion replies are short; a lower cap bounds cost and keeps replies snappy
     ai_messages_per_hour: int = 30
     # gpt-6-luna defaults to spending reasoning tokens on every reply (~+1s each). "low" (or "none")
     # measured ~35% faster for companion chat with the same short-reply quality.

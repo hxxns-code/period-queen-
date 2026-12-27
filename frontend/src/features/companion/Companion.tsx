@@ -44,6 +44,7 @@ export default function Companion() {
   const [flags, setFlags] = useState<Record<string, "see_clinician" | "urgent" | "crisis">>({});
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const [streamText, setStreamText] = useState("");  // reply text as it streams in
   const [sendErr, setSendErr] = useState<string | null>(null);
   const [needsConsent, setNeedsConsent] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -74,15 +75,18 @@ export default function Companion() {
     // Show her message immediately so the chat feels instant; swap in the saved pair when the reply arrives.
     const pendingId = `pending-${Date.now()}`;
     let shown = false;
+    setStreamText("");
     try {
       const id = cid ?? (await api.createConversation()).id;
       setMsgs((m) => [...m, { id: pendingId, role: "user", content: body, safety: "none", created_at: new Date().toISOString() }]);
       shown = true;
-      const r = await api.sendMessage(id, body);
-      setCid(id); setMsgs((m) => [...m.filter((x) => x.id !== pendingId), r.user_message, r.assistant_message]); setText("");
+      // Streamed: the reply starts appearing token by token (~0.7s) instead of waiting for the whole answer.
+      const r = await api.sendMessageStream(id, body, (t) => setStreamText((x) => x + t));
+      setCid(id); setMsgs((m) => [...m.filter((x) => x.id !== pendingId), r.user_message, r.assistant_message]); setText(""); setStreamText("");
       if (r.escalation) setFlags((f) => ({ ...f, [r.assistant_message.id]: r.escalation! }));
       void api.conversations().then(setConvs).catch(() => {});
     } catch (e) {
+      setStreamText("");
       if (shown) setMsgs((m) => m.filter((x) => x.id !== pendingId));
       if (e instanceof ApiError && e.code === "ai_consent_required") setNeedsConsent(true);
       else setSendErr(e instanceof ApiError && e.code === "ai_not_configured" ? "the companion isn't set up on the server yet." : e instanceof Error ? e.message : "couldn't send");
@@ -147,7 +151,13 @@ export default function Companion() {
             ) : (
               <ol className="space-y-3" aria-live="polite" aria-label="messages">
                 <AnimatePresence initial={false}>{msgs.map((m) => <Bubble key={m.id} m={m} flag={flags[m.id]} />)}</AnimatePresence>
-                {sending && <li className="flex items-center gap-2 pl-1 text-sm text-ink-soft"><Moonie size={28} mood="sleepy" /><span role="status">thinking…</span></li>}
+                {streamText && (
+                  <li className="flex justify-start gap-2" aria-live="polite">
+                    <span className="mt-1 shrink-0"><Moonie size={34} /></span>
+                    <p className="max-w-[84%] whitespace-pre-wrap rounded-3xl rounded-bl-lg border border-line bg-paper px-4 py-3 text-[15px] leading-relaxed">{streamText}<span aria-hidden="true" className="animate-pulse">▍</span></p>
+                  </li>
+                )}
+                {sending && !streamText && <li className="flex items-center gap-2 pl-1 text-sm text-ink-soft"><Moonie size={28} mood="sleepy" /><span role="status">thinking…</span></li>}
               </ol>
             )}
             <div ref={bottom} />

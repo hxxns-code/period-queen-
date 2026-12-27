@@ -6,6 +6,8 @@ Nothing here ever logs prompts or responses, and provider error bodies
 are never surfaced (they can echo user text).
 """
 
+import json
+from collections.abc import Iterator
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
@@ -35,6 +37,14 @@ class AIProvider:
         self, system: str, messages: list[ChatMessage]
     ) -> str:
         raise NotImplementedError
+
+    def stream(
+        self, system: str, messages: list[ChatMessage]
+    ) -> Iterator[str]:
+        """Yield text chunks as they arrive. Falls back to one chunk for providers without streaming."""
+        text = self.complete(system, messages)
+        if text:
+            yield text
 
 
 def _raise_for(status: int) -> None:
@@ -80,6 +90,19 @@ class _HttpProvider(AIProvider):
         except ValueError as e:
             raise ProviderError("bad_response") from e
 
+    def _sse_lines(self, url: str, headers: dict, body: dict) -> Iterator[str]:
+        """POST and yield the raw Server-Sent-Event lines as the provider sends them."""
+        try:
+            with self.client.stream("POST", url, headers=headers, json=body) as response:
+                if response.status_code != 200:
+                    _raise_for(response.status_code)
+                    raise ProviderError("bad_response")
+                yield from response.iter_lines()
+        except httpx.TimeoutException as e:
+            raise ProviderError("timeout") from e
+        except httpx.HTTPError as e:
+            raise ProviderError("unavailable") from e
+
 
 class AnthropicProvider(_HttpProvider):
     name = "anthropic"
@@ -124,51 +147,71 @@ class AnthropicProvider(_HttpProvider):
 
         return text
 
+    def stream(self, system: str, messages: list[ChatMessage]) -> Iterator[str]:
+        body = {
+            "model": self.s.ai_model,
+            "max_tokens": self.s.ai_max_tokens,
+            "system": system,
+            "messages": [{"role": m.role, "content": m.content} for m in messages],
+            "stream": True,
+        }
+        got = False
+        for line in self._sse_lines(
+            "https://api.anthropic.com/v1/messages",
+            {"x-api-key": self.s.ai_api_key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+            body,
+        ):
+            if not line.startswith("data:"):
+                continue
+            try:
+                data = json.loads(line[5:].strip())
+            except ValueError:
+                continue
+            kind = data.get("type")
+            if kind == "error":
+                raise ProviderError("unavailable")
+            if kind == "content_block_delta":
+                text = (data.get("delta") or {}).get("text")
+                if text:
+                    got = True
+                    yield text
+        if not got:
+            raise ProviderError("bad_response")
+
 
 class OpenAICompatibleProvider(_HttpProvider):
     name = "openai_compatible"
+
+    def _body(self, system: str, messages: list[ChatMessage]) -> dict:
+        body = {
+            "model": self.s.ai_model,
+            "max_completion_tokens": self.s.ai_max_tokens,
+            "messages": [
+                {"role": "system", "content": system},
+                *[{"role": message.role, "content": message.content} for message in messages],
+            ],
+        }
+        # Shorter reasoning -> faster replies. Only sent when configured; gateways that don't
+        # support it can leave AI_REASONING_EFFORT empty.
+        if self.s.ai_reasoning_effort:
+            body["reasoning_effort"] = self.s.ai_reasoning_effort
+        return body
+
+    def _headers(self) -> dict:
+        headers = {"content-type": "application/json"}
+        if self.s.ai_api_key:
+            headers["authorization"] = f"Bearer {self.s.ai_api_key}"
+        return headers
+
+    def _url(self) -> str:
+        return (self.s.ai_base_url or "https://api.openai.com/v1").rstrip("/") + "/chat/completions"
 
     def complete(
         self,
         system: str,
         messages: list[ChatMessage],
     ) -> str:
-        base = (
-            self.s.ai_base_url or "https://api.openai.com/v1"
-        ).rstrip("/")
-
-        headers = {
-            "content-type": "application/json",
-        }
-
-        if self.s.ai_api_key:
-            headers["authorization"] = (
-                f"Bearer {self.s.ai_api_key}"
-            )
-
-        body = {
-            "model": self.s.ai_model,
-            "max_completion_tokens": self.s.ai_max_tokens,
-            "messages": [
-                    {
-                        "role": "system",
-                        "content": system,
-                    },
-                    *[
-                        {
-                            "role": message.role,
-                            "content": message.content,
-                        }
-                        for message in messages
-                    ],
-                ],
-        }
-        # Shorter reasoning -> faster replies. Only sent when configured; gateways that don't
-        # support it can leave AI_REASONING_EFFORT empty.
-        if self.s.ai_reasoning_effort:
-            body["reasoning_effort"] = self.s.ai_reasoning_effort
-
-        data = self._post(f"{base}/chat/completions", headers, body)
+        data = self._post(self._url(), self._headers(), self._body(system, messages))
 
         try:
             text = (
@@ -186,6 +229,33 @@ class OpenAICompatibleProvider(_HttpProvider):
             raise ProviderError("bad_response")
 
         return text
+
+    def stream(self, system: str, messages: list[ChatMessage]) -> Iterator[str]:
+        """Yield text deltas from an OpenAI-style SSE stream (data: {...choices[0].delta.content})."""
+        body = {**self._body(system, messages), "stream": True}
+        got = False
+        for line in self._sse_lines(self._url(), self._headers(), body):
+            if not line.startswith("data:"):
+                continue
+            payload = line[5:].strip()
+            if payload == "[DONE]":
+                break
+            try:
+                data = json.loads(payload)
+            except ValueError:
+                continue
+            if isinstance(data, dict) and data.get("error"):
+                raise ProviderError("unavailable")
+            try:
+                delta = data["choices"][0].get("delta") or {}
+            except (KeyError, IndexError, TypeError, AttributeError):
+                continue
+            text = delta.get("content")
+            if text:
+                got = True
+                yield text
+        if not got:
+            raise ProviderError("bad_response")
 
 
 def _is_local(url: str) -> bool:

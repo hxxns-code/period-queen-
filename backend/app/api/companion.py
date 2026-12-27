@@ -1,8 +1,11 @@
+import json
+import logging
 import uuid
 from datetime import timedelta
 from functools import lru_cache
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
@@ -17,7 +20,10 @@ from app.modules.ai_companion.providers import ChatMessage, ProviderError, build
 from app.schemas import ChatIn
 
 router = APIRouter(prefix="/companion", tags=["companion"])
-MAX_CONVERSATIONS, MAX_MESSAGES, HISTORY_MESSAGES, HISTORY_CHARS = 50, 200, 20, 12_000
+# Token budget: 12 messages / 6000 characters of history is plenty for a supportive chat and keeps
+# every request (and its cost) small; only the newest turns that fit are sent.
+MAX_CONVERSATIONS, MAX_MESSAGES, HISTORY_MESSAGES, HISTORY_CHARS = 50, 200, 12, 6_000
+log = logging.getLogger("periodqueen.companion")
 
 ERRORS = {  # friendly text only; provider bodies are never forwarded
     "auth": (502, "the ai service rejected the app's credentials. the person who runs the app needs to check the api key."),
@@ -117,32 +123,29 @@ def _store(db: Session, c: Conversation, user: User, role: str, text: str, level
     return m
 
 
-@router.post("/conversations/{cid}/messages")
-def send(cid: str, body: ChatIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def _finish(db: Session, c: Conversation, user: User, user_text: str, reply: str, level: str, flag: str | None) -> dict:
+    # Explicit timestamps 1ms apart: messages are ordered by created_at, and two rows
+    # flushed in the same instant can tie (falling back to random UUID order).
+    now = clock.now()
+    um = _store(db, c, user, "user", user_text, level, at=now)
+    db.flush()
+    am = _store(db, c, user, "assistant", reply, level, at=now + timedelta(milliseconds=1))
+    if not c.title:
+        c.title = user_text[:40]
+    c.updated_at = clock.now()
+    db.commit()
+    return {"user_message": _msg(um), "assistant_message": _msg(am), "escalation": flag}
+
+
+def _http_from_provider(e: ProviderError) -> HTTPException:
+    code, msg = ERRORS.get(e.code, ERRORS["unavailable"])
+    return HTTPException(code, msg)
+
+
+def _prepare_ai(db: Session, user: User, c: Conversation, text: str, screen) -> tuple:
+    """Everything both the normal and the streaming endpoint need before calling the provider.
+    Raises HTTPException for configuration/consent/rate-limit problems (plain JSON responses)."""
     s = get_settings()
-    c = _conv(db, user, cid)
-    count = db.scalar(select(func.count()).select_from(Message).where(Message.conversation_id == c.id)) or 0
-    if count >= MAX_MESSAGES:
-        raise HTTPException(422, "this chat is full. please start a new one.")
-    text = body.content
-    screen = safety.screen(text)
-
-    def finish(user_text: str, reply: str, level: str, flag: str | None):
-        # Explicit timestamps 1ms apart: messages are ordered by created_at, and two rows
-        # flushed in the same instant can tie (falling back to random UUID order).
-        now = clock.now()
-        um = _store(db, c, user, "user", user_text, level, at=now)
-        db.flush()
-        am = _store(db, c, user, "assistant", reply, level, at=now + timedelta(milliseconds=1))
-        if not c.title:
-            c.title = user_text[:40]
-        c.updated_at = clock.now()
-        db.commit()
-        return {"user_message": _msg(um), "assistant_message": _msg(am), "escalation": flag}
-
-    if screen.level in ("urgent", "crisis"):  # fixed human-written reply; nothing leaves the server
-        return finish(text, screen.reply, screen.level, screen.level)
-
     provider = get_provider()
     if provider is None:
         raise HTTPException(503, "ai_not_configured")
@@ -172,9 +175,76 @@ def send(cid: str, body: ChatIn, user: User = Depends(current_user), db: Session
         system += "\n\nno personal or cycle data has been shared with you. if it would help, ask her."
     if screen.level == "concern":
         system += "\n\nnote: her message mentions a possible warning sign. clearly recommend professional assessment in your reply, without diagnosing or alarming her."
+    flag = "see_clinician" if screen.level == "concern" else None
+    return provider, chat, system, flag
+
+
+@router.post("/conversations/{cid}/messages")
+def send(cid: str, body: ChatIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    c = _conv(db, user, cid)
+    count = db.scalar(select(func.count()).select_from(Message).where(Message.conversation_id == c.id)) or 0
+    if count >= MAX_MESSAGES:
+        raise HTTPException(422, "this chat is full. please start a new one.")
+    text = body.content
+    screen = safety.screen(text)
+
+    if screen.level in ("urgent", "crisis"):  # fixed human-written reply; nothing leaves the server
+        return _finish(db, c, user, text, screen.reply, screen.level, screen.level)
+
+    provider, chat, system, flag = _prepare_ai(db, user, c, text, screen)
     try:
         reply = provider.complete(system, chat)
     except ProviderError as e:
-        code, msg = ERRORS.get(e.code, ERRORS["unavailable"])
-        raise HTTPException(code, msg)
-    return finish(text, reply, screen.level, "see_clinician" if screen.level == "concern" else None)
+        raise _http_from_provider(e)
+    return _finish(db, c, user, text, reply, screen.level, flag)
+
+
+def _sse(event: str, payload: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+@router.post("/conversations/{cid}/messages/stream")
+def send_stream(cid: str, body: ChatIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Same rules as /messages, but the reply is streamed token by token as Server-Sent Events:
+    `delta` {text}, then `done` {user_message, assistant_message, escalation}, or `error` {status, detail}.
+    Nothing is saved unless the reply completes (same guarantee as the non-streaming endpoint)."""
+    c = _conv(db, user, cid)
+    count = db.scalar(select(func.count()).select_from(Message).where(Message.conversation_id == c.id)) or 0
+    if count >= MAX_MESSAGES:
+        raise HTTPException(422, "this chat is full. please start a new one.")
+    text = body.content
+    screen = safety.screen(text)
+    headers = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
+
+    if screen.level in ("urgent", "crisis"):  # fixed reply: sent whole, never to the provider
+        result = _finish(db, c, user, text, screen.reply, screen.level, screen.level)
+
+        def fixed():
+            yield _sse("delta", {"text": result["assistant_message"]["content"]})
+            yield _sse("done", result)
+
+        return StreamingResponse(fixed(), media_type="text/event-stream", headers=headers)
+
+    # Config / consent / rate limit errors are raised before streaming starts -> normal JSON HTTP errors.
+    provider, chat, system, flag = _prepare_ai(db, user, c, text, screen)
+
+    def gen():
+        parts: list[str] = []
+        try:
+            for chunk in provider.stream(system, chat):
+                if chunk:
+                    parts.append(chunk)
+                    yield _sse("delta", {"text": chunk})
+            reply = "".join(parts).strip()
+            if not reply:
+                raise ProviderError("bad_response")
+            yield _sse("done", _finish(db, c, user, text, reply, screen.level, flag))
+        except ProviderError as e:
+            code, msg = ERRORS.get(e.code, ERRORS["unavailable"])
+            yield _sse("error", {"status": code, "detail": msg})
+        except Exception as e:  # noqa: BLE001 - class name only, never content
+            log.error("companion stream failed: %s", type(e).__name__)
+            db.rollback()
+            yield _sse("error", {"status": 502, "detail": ERRORS["bad_response"][1]})
+
+    return StreamingResponse(gen(), media_type="text/event-stream", headers=headers)

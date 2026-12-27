@@ -21,15 +21,67 @@ function detailText(d: unknown): string {
   return "something went wrong";
 }
 
-async function req<T>(method: string, path: string, body?: unknown, opts: { quiet401?: boolean } = {}): Promise<T> {
+/** Shared headers: the device's timezone (so "today" matches the phone) and the CSRF token for writes. */
+function requestHeaders(method: string, hasBody: boolean): Record<string, string> {
   const headers: Record<string, string> = {};
-  // The device's timezone, so "today" on the phone matches the server's check-in date guard
-  // around midnight even if the saved preference timezone lags behind.
   const tz = deviceTimeZone();
   if (tz) headers["X-Time-Zone"] = tz;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (hasBody) headers["Content-Type"] = "application/json";
   const t = readCsrf();
   if (t && method !== "GET") headers["X-CSRF-Token"] = t;
+  return headers;
+}
+
+/** POST and consume a Server-Sent-Events reply: `delta` events call onDelta, `done` resolves with the saved pair. */
+async function streamReq(path: string, body: unknown, onDelta: (text: string) => void): Promise<SendResult> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, { method: "POST", headers: requestHeaders("POST", true), credentials: "include", cache: "no-store", body: JSON.stringify(body) });
+  } catch {
+    throw new ApiError(0, "can't reach the server. check your connection and try again.");
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    const msg = detailText(data.detail);
+    if (res.status === 401) unauthListeners.forEach((f) => f());
+    throw new ApiError(res.status, res.status === 403 && msg === "reauth_required" ? "please confirm your password" : msg, typeof data.detail === "string" ? data.detail : undefined);
+  }
+  if (!(res.headers.get("content-type") ?? "").includes("text/event-stream") || !res.body) {
+    // Fallback if something in front of the API buffers the stream into one JSON body.
+    const r = (await res.json()) as SendResult;
+    if (r.assistant_message?.content) onDelta(r.assistant_message.content);
+    return r;
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let done: SendResult | null = null;
+  for (;;) {
+    const { value, done: eof } = await reader.read();
+    if (eof) break;
+    buffer += decoder.decode(value, { stream: true });
+    let cut: number;
+    while ((cut = buffer.indexOf("\n\n")) >= 0) {
+      const block = buffer.slice(0, cut); buffer = buffer.slice(cut + 2);
+      let event = "message"; let data = "";
+      for (const line of block.split("\n")) {
+        if (line.startsWith("event:")) event = line.slice(6).trim();
+        else if (line.startsWith("data:")) data += line.slice(5).trim();
+      }
+      if (!data) continue;
+      let payload: { text?: string; status?: number; detail?: string } & Partial<SendResult>;
+      try { payload = JSON.parse(data); } catch { continue; }
+      if (event === "delta" && typeof payload.text === "string") onDelta(payload.text);
+      else if (event === "done") done = payload as SendResult;
+      else if (event === "error") throw new ApiError(payload.status ?? 502, payload.detail || "the ai service sent something unexpected. your message wasn't saved; please try again.");
+    }
+  }
+  if (!done) throw new ApiError(502, "the reply was cut off before it finished. your message wasn't saved; please try again.");
+  return done;
+}
+
+async function req<T>(method: string, path: string, body?: unknown, opts: { quiet401?: boolean } = {}): Promise<T> {
+  const headers = requestHeaders(method, body !== undefined);
   let res: Response;
   try {
     res = await fetch(`/api${path}`, { method, headers, credentials: "include", cache: "no-store", body: body === undefined ? undefined : JSON.stringify(body) });
@@ -84,6 +136,7 @@ export const api = {
   deleteConversation: (id: string) => req<void>("DELETE", `/companion/conversations/${id}`),
   deleteAllConversations: () => req<void>("DELETE", "/companion/conversations"),
   sendMessage: (id: string, content: string) => req<SendResult>("POST", `/companion/conversations/${id}/messages`, { content }),
+  sendMessageStream: (id: string, content: string, onDelta: (text: string) => void) => streamReq(`/companion/conversations/${id}/messages/stream`, { content }, onDelta),
   reminders: () => req<{ timezone: string; reminders: Reminder[] }>("GET", "/reminders"),
   addReminder: (r: ReminderInput) => req<Reminder>("POST", "/reminders", r),
   editReminder: (id: string, r: Partial<ReminderInput>) => req<Reminder>("PATCH", `/reminders/${id}`, r),
