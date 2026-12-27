@@ -58,6 +58,11 @@ function Gate() {
   if (auth.kind === "checking") return <BraidLoader label="opening your space" />;
   if (auth.kind === "unavailable") return <Unavailable message={auth.message} retry={refresh} />;
   if (auth.kind === "out") return <Login onDone={refresh} />;
+  // The admin account (Hassan, for the "notes for eman" manager) has no cycle data of her own:
+  // skip onboarding/consent and go straight to My Space where the note manager lives.
+  if (auth.me.is_admin) {
+    return (<><SideRail /><main className="safe-top"><Routed /></main><BottomNav /></>);
+  }
   if (auth.me.needs_consent || !auth.me.onboarding_completed) return <Suspense fallback={<BraidLoader />}><Onboarding /></Suspense>;
   return (<><SideRail /><main className="safe-top"><Routed /></main><BottomNav /></>);
 }
