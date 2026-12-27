@@ -45,7 +45,7 @@ def upgrade() -> None:
             sa.text(
                 "INSERT INTO reminders (id, user_id, kind, title, body, time_local, recurrence,"
                 " weekdays, once_date, offset_days, enabled, last_key, last_sent_at, created_at, updated_at)"
-                " VALUES (:id, :uid, 'daily_checkin', NULL, NULL, '21:00', 'daily', NULL, NULL, 0, 1, NULL, NULL,"
+                " VALUES (:id, :uid, 'daily_checkin', NULL, NULL, '21:00', 'daily', NULL, NULL, 0, true, NULL, NULL,"
                 " :now, :now)"
             ),
             {"id": uuid.uuid4().hex, "uid": str(uid), "now": now},

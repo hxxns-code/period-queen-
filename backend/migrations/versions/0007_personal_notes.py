@@ -82,7 +82,7 @@ def upgrade() -> None:
                 "content": content,
                 "category": category,
                 "status": "active" if active else "draft",
-                "is_active": 1 if active else 0,
+                "is_active": bool(active),  # real boolean: PostgreSQL rejects int 1/0 bound to a boolean column
                 "approved_at": now if active else None,
                 "now": now,
             },
