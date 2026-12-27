@@ -46,7 +46,7 @@ async def lifespan(_app: FastAPI):
 
         if push_configured(s):
             task = asyncio.create_task(_reminder_loop())
-            log.info("in-process reminder worker started")
+            log.warning("in-process reminder worker started")
         else:
             log.warning("INPROCESS_REMINDER_WORKER is on but VAPID keys are missing; push disabled")
     yield
