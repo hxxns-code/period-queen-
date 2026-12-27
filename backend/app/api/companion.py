@@ -1,5 +1,6 @@
 import uuid
 from datetime import timedelta
+from functools import lru_cache
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import delete, func, select
@@ -27,8 +28,21 @@ ERRORS = {  # friendly text only; provider bodies are never forwarded
 }
 
 
+@lru_cache(maxsize=4)
+def _cached_provider(provider, api_key, model, base_url, timeout_seconds, max_tokens, reasoning_effort):
+    # One shared provider per configuration: its httpx.Client keeps the TLS connection to the
+    # provider alive between messages instead of handshaking again on every reply.
+    s = get_settings().model_copy(update={
+        "ai_provider": provider, "ai_api_key": api_key, "ai_model": model, "ai_base_url": base_url,
+        "ai_timeout_seconds": timeout_seconds, "ai_max_tokens": max_tokens, "ai_reasoning_effort": reasoning_effort,
+    })
+    return build_provider(s)
+
+
 def get_provider():  # a function so tests can replace it
-    return build_provider(get_settings())
+    s = get_settings()
+    return _cached_provider(s.ai_provider, s.ai_api_key, s.ai_model, s.ai_base_url, s.ai_timeout_seconds,
+                            s.ai_max_tokens, s.ai_reasoning_effort)
 
 
 def _msg(m: Message) -> dict:

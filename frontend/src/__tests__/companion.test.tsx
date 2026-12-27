@@ -56,12 +56,26 @@ describe("companion", () => {
     expect(api.createConversation).toHaveBeenCalledTimes(1);
   });
 
+  it("shows her own message immediately while the companion is still answering", async () => {
+    let resolve!: (v: unknown) => void;
+    vi.mocked(api.sendMessage).mockReturnValue(new Promise((r) => { resolve = r; }) as never);
+    await ready();
+    fireEvent.change(screen.getByLabelText("message to the companion"), { target: { value: "i feel low" } });
+    fireEvent.click(screen.getByRole("button", { name: "send" }));
+    expect(await screen.findByText("i feel low", { selector: "p" })).toBeInTheDocument();  // optimistic bubble, before any reply
+    expect(screen.getByRole("status")).toHaveTextContent("thinking");
+    resolve({ user_message: msg("u1", "user", "i feel low"), assistant_message: msg("a1", "assistant", "here for you"), escalation: null });
+    expect(await screen.findByText("here for you")).toBeInTheDocument();
+    expect(screen.getAllByText("i feel low", { selector: "p" })).toHaveLength(1);  // the saved message replaces the pending one
+  });
+
   it("a failed send keeps the text and shows a clear error", async () => {
     vi.mocked(api.sendMessage).mockRejectedValue(new ApiError(504, "the ai service took too long to answer. your message wasn't saved; please try again."));
     await ready();
     fireEvent.change(screen.getByLabelText("message to the companion"), { target: { value: "hello there" } });
     fireEvent.click(screen.getByRole("button", { name: "send" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("took too long");
+    expect(screen.queryByText("hello there", { selector: "p" })).not.toBeInTheDocument();  // pending bubble removed again
     expect(screen.getByLabelText("message to the companion")).toHaveValue("hello there");
   });
 

@@ -146,13 +146,10 @@ class OpenAICompatibleProvider(_HttpProvider):
                 f"Bearer {self.s.ai_api_key}"
             )
 
-        data = self._post(
-            f"{base}/chat/completions",
-            headers,
-            {
-                "model": self.s.ai_model,
-                "max_completion_tokens": self.s.ai_max_tokens,
-                "messages": [
+        body = {
+            "model": self.s.ai_model,
+            "max_completion_tokens": self.s.ai_max_tokens,
+            "messages": [
                     {
                         "role": "system",
                         "content": system,
@@ -165,8 +162,13 @@ class OpenAICompatibleProvider(_HttpProvider):
                         for message in messages
                     ],
                 ],
-            },
-        )
+        }
+        # Shorter reasoning -> faster replies. Only sent when configured; gateways that don't
+        # support it can leave AI_REASONING_EFFORT empty.
+        if self.s.ai_reasoning_effort:
+            body["reasoning_effort"] = self.s.ai_reasoning_effort
+
+        data = self._post(f"{base}/chat/completions", headers, body)
 
         try:
             text = (

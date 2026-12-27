@@ -75,6 +75,36 @@ def test_openai_compatible_request_and_response_shape():
     assert seen["body"]["messages"][0] == {"role": "system", "content": "SYS"}
 
 
+def test_openai_compatible_sends_reasoning_effort_only_when_configured():
+    seen = {}
+
+    def handler(req):
+        seen["body"] = json.loads(req.content)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+
+    OpenAICompatibleProvider(_settings(ai_provider="openai_compatible", ai_reasoning_effort="none"), httpx.MockTransport(handler)).complete("SYS", [ChatMessage("user", "hi")])
+    assert seen["body"]["reasoning_effort"] == "none"  # faster replies: no long hidden reasoning pass
+
+    OpenAICompatibleProvider(_settings(ai_provider="openai_compatible", ai_reasoning_effort=""), httpx.MockTransport(handler)).complete("SYS", [ChatMessage("user", "hi")])
+    assert "reasoning_effort" not in seen["body"]  # gateways without support can turn it off
+
+
+def test_provider_client_is_reused_between_messages(monkeypatch):
+    # One shared provider means the TLS connection to the provider is kept alive between replies.
+    from app.core import config
+    s = config.get_settings()
+    monkeypatch.setattr(s, "ai_provider", "openai_compatible")
+    monkeypatch.setattr(s, "ai_api_key", "test-key-not-real")
+    monkeypatch.setattr(s, "ai_model", "test-model")
+    companion._cached_provider.cache_clear()
+    try:
+        a = companion.get_provider()
+        b = companion.get_provider()
+        assert a is not None and a is b
+    finally:
+        companion._cached_provider.cache_clear()
+
+
 @pytest.mark.parametrize("status,code", [(401, "auth"), (403, "auth"), (429, "rate_limited"), (500, "unavailable"), (503, "unavailable"), (400, "bad_response")])
 def test_http_errors_map_to_safe_codes(status, code):
     p = AnthropicProvider(_settings(), httpx.MockTransport(lambda r: httpx.Response(status, json={"error": "SECRET USER TEXT"})))

@@ -71,13 +71,19 @@ export default function Companion() {
     const body = content.trim();
     if (!body || sending) return;
     setSending(true); setSendErr(null);
+    // Show her message immediately so the chat feels instant; swap in the saved pair when the reply arrives.
+    const pendingId = `pending-${Date.now()}`;
+    let shown = false;
     try {
       const id = cid ?? (await api.createConversation()).id;
+      setMsgs((m) => [...m, { id: pendingId, role: "user", content: body, safety: "none", created_at: new Date().toISOString() }]);
+      shown = true;
       const r = await api.sendMessage(id, body);
-      setCid(id); setMsgs((m) => [...m, r.user_message, r.assistant_message]); setText("");
+      setCid(id); setMsgs((m) => [...m.filter((x) => x.id !== pendingId), r.user_message, r.assistant_message]); setText("");
       if (r.escalation) setFlags((f) => ({ ...f, [r.assistant_message.id]: r.escalation! }));
       void api.conversations().then(setConvs).catch(() => {});
     } catch (e) {
+      if (shown) setMsgs((m) => m.filter((x) => x.id !== pendingId));
       if (e instanceof ApiError && e.code === "ai_consent_required") setNeedsConsent(true);
       else setSendErr(e instanceof ApiError && e.code === "ai_not_configured" ? "the companion isn't set up on the server yet." : e instanceof Error ? e.message : "couldn't send");
     } finally { setSending(false); }

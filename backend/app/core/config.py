@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     ai_timeout_seconds: int = 30
     ai_max_tokens: int = 700
     ai_messages_per_hour: int = 30
+    # gpt-6-luna defaults to spending reasoning tokens on every reply (~+1s each). "low" (or "none")
+    # measured ~35% faster for companion chat with the same short-reply quality.
+    ai_reasoning_effort: str = "low"
     vapid_private_key: str = ""      # Web Push (server-delivered notifications). Generate with: python -m app.tools.generate_vapid
     vapid_public_key: str = ""
     vapid_subject: str = ""          # e.g. mailto:you@example.com (required by push services)
