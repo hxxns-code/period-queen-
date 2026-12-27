@@ -282,3 +282,19 @@ class PushUnsubscribeIn(BaseModel):
 
 class AckIn(BaseModel):
     key: str = Field(min_length=1, max_length=40)
+
+
+NoteCategory = Literal["bad_day", "feeling_low", "need_laugh", "overthinking", "just_because"]
+NoteStatus = Literal["draft", "approved", "active", "archived"]
+
+
+class NoteCreateIn(BaseModel):
+    # Content is stored verbatim — never trimmed, re-cased or otherwise normalised.
+    content: str = Field(min_length=1, max_length=2000)
+    category: NoteCategory = "just_because"
+
+
+class NotePatchIn(BaseModel):
+    content: str | None = Field(default=None, min_length=1, max_length=2000)
+    category: NoteCategory | None = None
+    status: NoteStatus | None = None

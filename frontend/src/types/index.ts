@@ -3,7 +3,7 @@ export type ThemeMode = "auto" | "menstrual" | "follicular" | "ovulatory" | "lut
 export type Intensity = "spotting" | "light" | "medium" | "heavy";
 export type AnswerStatus = "unanswered" | "none" | "reported";
 
-export interface Me { email: string; display_name: string | null; onboarding_completed: boolean; needs_consent: boolean; consent_version: string }
+export interface Me { email: string; display_name: string | null; onboarding_completed: boolean; needs_consent: boolean; consent_version: string; is_admin?: boolean }
 export interface PredictionOutcome { expected: string; actual_start: string; difference_days: number; timing: "early" | "on_time" | "late"; cycle_length: number | null; average_cycle_length: number | null }
 export interface Period { id: string; start_date: string; end_date: string | null; intensity: Intensity | null; pain: number | null; notes: string | null; version: number; prediction_outcome?: PredictionOutcome | null }
 export type PeriodInput = Omit<Period, "id" | "version"> & { version?: number };
@@ -43,3 +43,7 @@ export interface Reminder { id: string; kind: ReminderKind; title: string | null
 export type ReminderInput = { kind: ReminderKind; title?: string | null; body?: string | null; time_local: string; recurrence?: "once" | "daily" | "weekly"; weekdays?: number[]; once_date?: string | null; offset_days?: number | null; enabled?: boolean };
 export interface NotificationStatus { push_available: boolean; public_key: string | null; subscriptions: number; detail: "private" | "detailed"; setup_hint: string | null }
 export interface PendingReminder { id: string; key: string; title: string; body: string; tag: string }
+export interface PersonalNote { id: string; content: string }
+export type NoteCategory = "bad_day" | "feeling_low" | "need_laugh" | "overthinking" | "just_because";
+export type NoteStatus = "draft" | "approved" | "active" | "archived";
+export interface AdminNote { id: string; content: string; category: NoteCategory; status: NoteStatus; is_active: boolean; approved_at: string | null; created_at: string | null; updated_at: string | null; view_count: number }

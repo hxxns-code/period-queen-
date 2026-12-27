@@ -239,3 +239,31 @@ class PushSubscription(Base, TimestampMixin):
     user_agent: Mapped[str | None] = mapped_column(String(200))
     last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     failure_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
+class PersonalNote(Base, TimestampMixin):
+    """A personal note written by Hassan for Eman. Content is stored EXACTLY as approved —
+    never rewritten by the app. Only status='active' (and is_active) rows are readable."""
+    __tablename__ = "personal_notes"
+    id: Mapped[uuid.UUID] = _uid()
+    content: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(String(32), default="just_because", server_default="just_because")
+    status: Mapped[str] = mapped_column(String(16), default="draft", server_default="draft")  # draft | approved | active | archived
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    views: Mapped[list["PersonalNoteView"]] = relationship(back_populates="note", cascade="all, delete-orphan")
+    __table_args__ = (
+        CheckConstraint("category IN ('bad_day','feeling_low','need_laugh','overthinking','just_because')", name="ck_note_category"),
+        CheckConstraint("status IN ('draft','approved','active','archived')", name="ck_note_status"),
+        Index("ix_personal_notes_visible", "status", "is_active"),
+    )
+
+
+class PersonalNoteView(Base):
+    """One display of a note to a user. Drives the no-repeat rotation and the admin view counts."""
+    __tablename__ = "personal_note_views"
+    id: Mapped[uuid.UUID] = _uid()
+    note_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("personal_notes.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[uuid.UUID] = _user_fk()
+    viewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=clock.now, index=True)
+    note: Mapped[PersonalNote] = relationship(back_populates="views")

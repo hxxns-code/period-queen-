@@ -59,3 +59,16 @@ def require_consent(user: User = Depends(current_user), db: Session = Depends(ge
     if not has_consent(db, user.id, PURPOSE_HEALTH):
         raise HTTPException(403, "consent_required")
     return user
+
+
+def is_admin_user(user: User) -> bool:
+    """Hassan is the admin account named by ADMIN_EMAIL. Empty means 'no admin configured'."""
+    admin = get_settings().admin_email.strip().lower()
+    return bool(admin) and user.email.strip().lower() == admin
+
+
+def require_admin(user: User = Depends(current_user)) -> User:
+    """Personal-note management. Non-admins get 404 so the surface is not discoverable."""
+    if not is_admin_user(user):
+        raise HTTPException(404, "not found")
+    return user

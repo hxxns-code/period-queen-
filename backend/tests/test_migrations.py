@@ -103,3 +103,34 @@ def test_legacy_neutral_rows_are_converted_to_ivory_and_downgrade_works():
     assert con.execute("SELECT theme_mode FROM user_preferences").fetchone()[0] == "auto"
     con.close()
     assert _alembic(url, "upgrade", "head").returncode == 0
+
+
+def test_0007_seeds_hassans_15_notes_verbatim_and_only_note13_is_live():
+    import importlib
+    import sqlite3
+    d = tempfile.mkdtemp(); url = "sqlite:///" + os.path.join(d, "m7.db"); path = os.path.join(d, "m7.db")
+    assert _alembic(url, "upgrade", "0006").returncode == 0
+    assert _alembic(url, "upgrade", "head").returncode == 0
+    con = sqlite3.connect(path)
+    rows = con.execute("SELECT content, category, status, is_active FROM personal_notes ORDER BY created_at, rowid").fetchall()
+    assert len(rows) == 15
+    content = {r[0] for r in rows}
+    # exact-text spot checks (double spaces, ' :))', missing apostrophes, HAHAHAHA runs)
+    assert "just a little reminder that youll be in my bloodstream soon . thats it. thats the entire announcement. you may now continue with your day :))" in content
+    assert "eman, you dont need to have everything figured out right now. youre allowed to take your time. genuinely, you're doing okay :))" in content
+    assert "not every dictator has a great day everyday eman. what matters is making sure your citizens suffer equally HAHAHAHAHA. okay jokes aside, im here for you :))" in content
+    assert "bad day eman? its okay:)) im here for you, always a text away. you dont have to figure everything out today. one thing at a time, yeah?" in content
+    # only note 13 is active; the other 14 are drafts
+    active = [r for r in rows if r[2] == "active" and r[3] == 1]
+    assert len(active) == 1 and active[0][0].startswith("just a little reminder that youll be in my bloodstream soon")
+    assert sum(1 for r in rows if r[2] == "draft" and r[3] == 0) == 14
+    # category counts: 3 / 3 / 3 / 2 / 4
+    from collections import Counter
+    assert Counter(r[1] for r in rows) == {"bad_day": 3, "feeling_low": 3, "need_laugh": 3, "overthinking": 2, "just_because": 4}
+    con.close()
+    # forward-only downgrade works and is clean
+    assert _alembic(url, "downgrade", "0006").returncode == 0
+    con = sqlite3.connect(path)
+    assert con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'personal_note%'").fetchall() == []
+    con.close()
+    assert _alembic(url, "upgrade", "head").returncode == 0

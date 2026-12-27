@@ -68,7 +68,7 @@ def logout_all(response: Response, sess: AuthSession = Depends(current_session),
 
 @router.get("/me")
 def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    from app.api.deps import PURPOSES
+    from app.api.deps import PURPOSES, is_admin_user
     c = latest_consents(db, user.id)
     return {
         "email": user.email,
@@ -78,6 +78,7 @@ def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
         "needs_consent": not (c.get("health_data_processing") and c["health_data_processing"].granted
                               and c["health_data_processing"].version == CONSENT_VERSION),
         "purposes": list(PURPOSES),
+        "is_admin": is_admin_user(user),
     }
 
 

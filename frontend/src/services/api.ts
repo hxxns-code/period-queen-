@@ -1,4 +1,4 @@
-import type { CompanionStatus, ConversationSummary, ChatMessage, NotificationStatus, PendingReminder, Reminder, ReminderInput, SendResult, Verse, CheckIn, CheckInPatch, Consent, HealthProfile, Insights, Me, Period, PeriodInput, Preferences, Profile, RoutineItem, Summary } from "../types";
+import type { AdminNote, CompanionStatus, ConversationSummary, ChatMessage, NotificationStatus, NoteCategory, PendingReminder, PersonalNote, Reminder, ReminderInput, SendResult, Verse, CheckIn, CheckInPatch, Consent, HealthProfile, Insights, Me, Period, PeriodInput, Preferences, Profile, RoutineItem, Summary } from "../types";
 import { deviceTimeZone } from "./dates";
 
 /** status 0 = network failure (server unreachable), which is NOT the same as being signed out (401). */
@@ -96,4 +96,9 @@ export const api = {
   testPush: () => req<{ delivered: number; failed: number; removed: number }>("POST", "/notifications/test"),
   exportData: () => req<unknown>("GET", "/account/export"),
   deleteAccount: () => req<{ deleted: boolean; backup_notice: string }>("POST", "/account/delete", { confirm: "DELETE" }),
+  nextNote: () => req<{ note: PersonalNote | null }>("GET", "/notes/next"),
+  adminNotes: () => req<AdminNote[]>("GET", "/admin/notes"),
+  createNote: (content: string, category: NoteCategory) => req<AdminNote>("POST", "/admin/notes", { content, category }),
+  editNote: (id: string, patch: { content?: string; category?: NoteCategory; status?: AdminNote["status"] }) => req<AdminNote>("PATCH", `/admin/notes/${id}`, patch),
+  deleteNote: (id: string) => req<void>("DELETE", `/admin/notes/${id}`),
 };

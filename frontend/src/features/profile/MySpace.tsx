@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useApp } from "../../app/AppContext";
 import HealthFields from "../../components/HealthFields";
 import { NotificationsCard, RemindersCard } from "./Notifications";
+import { NotesAdminCard } from "./NotesAdmin";
 import { BrandMark } from "../../components/Illustrations";
 import { ErrorState, Field, ScreenLoading, SectionTitle, Sheet, Toggle } from "../../components/ui";
 import { useAsync } from "../../hooks/useAsync";
@@ -130,6 +131,7 @@ export default function MySpace() {
 
           <Card id="c-notif" eyebrow="stay on track" title="notifications"><NotificationsCard /></Card>
           <Card id="c-rem" eyebrow="gentle nudges" title="reminders"><RemindersCard /></Card>
+          {auth.kind === "in" && auth.me.is_admin && <Card id="c-notes" eyebrow="only you" title="notes for eman"><NotesAdminCard /></Card>}
 
           <Card id="c-sec" eyebrow="access" title="security">
             <div className="flex flex-wrap gap-3"><button className="btn-quiet" onClick={() => setSheet("password")}>change password</button>

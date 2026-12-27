@@ -1,5 +1,6 @@
 """Operator commands:
   python -m app.cli create-user EMAIL ["Display Name"]   (only if no user exists)
+  python -m app.cli create-admin EMAIL ["Display Name"]  (extra account; EMAIL must match ADMIN_EMAIL)
   python -m app.cli reset-password EMAIL                 (revokes all sessions; this is the password-recovery path)
   python -m app.cli clear-throttle                       (lift login throttling)
   python -m app.cli purge                                (delete expired sessions and old login attempts)"""
@@ -15,15 +16,26 @@ from app.models import HealthProfile, LoginAttempt, User, UserPreferences, UserP
 from app.modules.authentication import service as svc
 
 
-def create_user(db: Session, email: str, password: str, name: str | None) -> User:
-    if db.scalar(select(User.id).limit(1)):
+def create_user(db: Session, email: str, password: str, name: str | None, *, allow_additional: bool = False) -> User:
+    if db.scalar(select(User.id).limit(1)) and not allow_additional:
         raise SystemExit("a user already exists; this app is single-user")
+    if db.scalar(select(User.id).where(User.email == email.lower())):
+        raise SystemExit("that email already has an account")
     if len(password) < 12:
         raise SystemExit("password must be at least 12 characters")
     u = User(email=email.lower(), password_hash=hash_password(password),
              profile=UserProfile(display_name=name), preferences=UserPreferences())
     db.add(u); db.commit()
     return u
+
+
+def create_admin_user(db: Session, email: str, password: str, name: str | None) -> User:
+    """Create Hassan's admin account (the only account allowed to manage personal notes)."""
+    from app.core.config import get_settings
+    admin = get_settings().admin_email.strip().lower()
+    if not admin or email.strip().lower() != admin:
+        raise SystemExit("ADMIN_EMAIL is not set to this address; refusing to create an admin account")
+    return create_user(db, email, password, name, allow_additional=True)
 
 
 def reset_password(db: Session, email: str, password: str) -> None:
@@ -48,6 +60,8 @@ def main() -> None:
     with Session(get_engine()) as db:
         if cmd == "create-user" and len(sys.argv) >= 3:
             create_user(db, sys.argv[2], _ask_password(), sys.argv[3] if len(sys.argv) > 3 else None); print("account created")
+        elif cmd == "create-admin" and len(sys.argv) >= 3:
+            create_admin_user(db, sys.argv[2], _ask_password(), sys.argv[3] if len(sys.argv) > 3 else "Hassan"); print("admin account created")
         elif cmd == "reset-password" and len(sys.argv) >= 3:
             reset_password(db, sys.argv[2], _ask_password()); print("password reset; all sessions revoked")
         elif cmd == "clear-throttle":

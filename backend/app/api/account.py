@@ -6,7 +6,7 @@ from app.api.auth import _clear_cookies
 from app.api.deps import CONSENT_VERSION, current_user, require_recent_auth
 from app.core import clock
 from app.database.session import get_db
-from app.models import (AuthSession, ConsentRecord, Conversation, Message, PushSubscription, Reminder, DailyCheckIn, HealthProfile, LoginAttempt, PeriodEntry, RoutineCompletion,
+from app.models import (AuthSession, ConsentRecord, Conversation, Message, PersonalNoteView, PushSubscription, Reminder, DailyCheckIn, HealthProfile, LoginAttempt, PeriodEntry, RoutineCompletion,
                         RoutineItem, User)
 from app.schemas import (CheckInOut, DeleteAccountIn, HealthProfileIn, PeriodOut, PreferencesOut, ProfileOut)
 
@@ -42,7 +42,7 @@ def export_data(user: User = Depends(current_user), db: Session = Depends(get_db
 @router.post("/delete", dependencies=[Depends(require_recent_auth)])
 def delete_account(body: DeleteAccountIn, response: Response, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Explicitly deletes every user-owned table (not relying only on cascades), then the user."""
-    for model in (PushSubscription, Reminder, Message, Conversation, RoutineCompletion, RoutineItem, DailyCheckIn, PeriodEntry, HealthProfile, ConsentRecord, AuthSession):
+    for model in (PushSubscription, Reminder, Message, Conversation, PersonalNoteView, RoutineCompletion, RoutineItem, DailyCheckIn, PeriodEntry, HealthProfile, ConsentRecord, AuthSession):
         db.execute(delete(model).where(model.user_id == user.id))
     db.delete(user)
     db.commit()

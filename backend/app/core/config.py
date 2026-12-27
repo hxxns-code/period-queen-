@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     vapid_public_key: str = ""
     vapid_subject: str = ""          # e.g. mailto:you@example.com (required by push services)
     inprocess_reminder_worker: bool = False  # run the reminder dispatcher inside the web process (free-plan fallback)
+    admin_email: str = ""            # Hassan's account email: the ONLY account allowed to manage personal notes
 
     @property
     def is_production(self) -> bool:

@@ -119,6 +119,43 @@ export function ComfortCard({ s, today }: { s: Summary; today: CheckIn | null })
   );
 }
 
+export function NoteFromHassan() {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState<string | null | undefined>(undefined);  // undefined = loading
+  const [err, setErr] = useState<string | null>(null);
+
+  async function read() {
+    setOpen(true); setNote(undefined); setErr(null);
+    try {
+      const r = await api.nextNote();
+      setNote(r.note ? r.note.content : null);
+    } catch (e) { setErr(e instanceof Error ? e.message : "could not open your note"); }
+  }
+
+  return (
+    <>
+      <section className="surface-tint relative overflow-hidden p-5" aria-labelledby="hassan-note-h">
+        <div className="absolute right-3 top-3 opacity-80"><Moonie size={44} /></div>
+        <h2 id="hassan-note-h" className="font-display text-3xl italic">Bad day?</h2>
+        <p className="mt-1 max-w-xs text-sm text-ink-soft">Need a little something? There's a note from Hassan for you :))</p>
+        <button className="btn-soft mt-4" onClick={read}>Read a note ❤️</button>
+      </section>
+      <Sheet open={open} onClose={() => setOpen(false)} title="for eman">
+        {err ? <p role="alert" className="text-sm text-danger">{err}</p>
+          : note === undefined ? <p className="text-sm text-ink-soft">opening…</p>
+          : note === null ? <p className="font-display text-2xl italic">looks like Hassan hasn't added any notes yet :))</p>
+          : (
+            <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
+              <p className="whitespace-pre-wrap font-display text-2xl italic leading-relaxed">{note}</p>
+              <p className="mt-5 text-right font-display text-xl">Hassan ❤️</p>
+              <button className="btn-soft mt-5" onClick={() => setOpen(false)}>close</button>
+            </motion.div>
+          )}
+      </Sheet>
+    </>
+  );
+}
+
 function TodayCard({ c, onOpen }: { c: CheckIn | null; onOpen: () => void }) {
   const answered = c ? [c.mood, c.energy, c.pain, c.skin, c.sleep_hours, c.hydration_glasses].filter((v) => v !== null).length : 0;
   const bits = c ? [c.mood && `mood ${c.mood}/5`, c.energy && `energy ${c.energy}/5`, c.pain !== null && `pain ${c.pain}/10`, c.sleep_hours !== null && `${c.sleep_hours}h sleep`, c.hydration_glasses !== null && `${c.hydration_glasses} glasses`, ...c.symptoms].filter(Boolean) as string[] : [];
@@ -195,6 +232,7 @@ export default function Home() {
             {s.notes.slice(0, 2).map((n) => <p key={n} className="mt-2 text-xs text-ink-soft">{n}</p>)}
             <button className="btn mt-5 w-full" onClick={() => setSheet("period")}>{s.status === "period_in_progress" ? "update this period" : "log a period"}</button>
           </motion.section>
+          <NoteFromHassan />
           <ComfortCard s={s} today={today} />
           <TodayCard c={today} onOpen={() => setSheet("checkin")} />
           {week?.sleep != null && <p className="px-1 text-sm text-ink-soft">this week you logged sleep on {week.days} day{week.days === 1 ? "" : "s"}, averaging <span className="num text-lg text-ink">{week.sleep}</span> hours.</p>}
